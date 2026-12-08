@@ -1,0 +1,5 @@
+GSTIN validation update
+
+Customer GSTIN is optional. If entered, it must be exactly 15 characters and follow the Indian GSTIN structure. Input is automatically converted to uppercase, non-alphanumeric characters are removed, and typing is limited to 15 characters. Save is blocked for an invalid GSTIN.
+
+Replace the existing project folder with this updated project only after making a backup. Keep your existing .env file unchanged.

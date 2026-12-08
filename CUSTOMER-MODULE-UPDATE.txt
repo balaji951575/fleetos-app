@@ -1,0 +1,21 @@
+FleetOS Customer Management Update
+
+This update uses the existing public.customers table and its current columns:
+id, company_id, name, contact_person, phone, email, gstin, billing_address (jsonb), status, created_at, updated_at.
+
+Changes:
+- Add and edit customer/company records.
+- Capture contact person, phone, email and GSTIN.
+- Capture billing address as a structured JSONB object with line1, line2, city, state, pincode and country.
+- Search and refresh customer records.
+- Deactivate customers by setting status='inactive'; no customer row is hard-deleted.
+- Existing customer billing_address JSON is loaded into the edit form.
+- Invoice print output formats structured JSONB billing addresses into a readable address.
+
+No SQL migration is required. Existing records are not rewritten by this update. Test with a new customer first before updating production data.
+
+Build:
+  npm install
+  npm run dev
+
+Keep your existing .env file in the project root. Do not share Supabase secret keys.

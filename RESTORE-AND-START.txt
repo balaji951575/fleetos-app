@@ -1,0 +1,36 @@
+FLEETOS - RESTORE PACKAGE
+
+This package continues the existing FleetOS React + Vite + Supabase project.
+It includes the latest saved project source merged with the Customer Management update.
+
+IMPORTANT
+- Your Supabase database is hosted separately; this ZIP does not delete or recreate it.
+- Do not share your Supabase secret/service-role key or database password.
+- Configure only the publishable key in the frontend environment file.
+- Do not change Hostinger email DNS records when deploying the website.
+
+SETUP
+1. Extract this ZIP.
+2. Open the extracted fleetos-app folder in a terminal.
+3. Install Node.js LTS if it is not already installed.
+4. Copy .env.example to .env.
+5. In .env, set:
+   VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+   VITE_SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
+6. Install packages: npm install
+7. Start locally: npm run dev
+8. For a production build: npm run build
+
+SUPABASE
+The project is configured for the existing FleetOS Supabase project. Do not run
+old initial-setup migrations again against a database that is already initialized.
+Review any new migration before applying it.
+
+VALIDATION NOTE
+The TypeScript build step completed in the preparation environment, but the full
+Vite production build could not be verified there because the ZIP's pre-existing
+node_modules contained a platform-specific missing Rollup binary. Running npm
+install in this project folder should install the correct platform dependencies.
+
+This is a source package for checking/restoring the app, not a claim that every
+planned FleetOS module is complete or production-ready.
