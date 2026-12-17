@@ -20,7 +20,8 @@ type Trip = {
   number_of_trips: number; rate_per_trip: number; additional_charges: number;
   deductions: number; total_amount: number; status: string;
   opening_kms?: number | null; closing_kms?: number | null; total_kms?: number | null;
-  start_time?: string | null; end_time?: string | null; fixed_trip_amount?: number | null; rate_per_km?: number | null;
+  start_time?: string | null; end_time?: string | null; end_date?: string | null; fixed_trip_amount?: number | null; rate_per_km?: number | null;
+  overtime_applicable?: boolean; overtime_hours?: number; driver_expenses?: number | null; driver_notes?: string | null;
   customers?: { name: string } | null;
 };
 const nav: {name:Page; icon:any}[] = [
@@ -30,6 +31,16 @@ const nav: {name:Page; icon:any}[] = [
 ];
 const money = (v:number) => new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(Number(v||0));
 const today = () => new Date().toLocaleDateString("en-CA");
+function calculateOvertime(startDate:string,start:string,endDate:string,end:string){
+  if(!startDate||!endDate||!start||!end)return {durationMinutes:0,completedHours:0,overtimeHours:0,overtimeAmount:0};
+  const startMs=new Date(`${startDate}T${start.slice(0,5)}:00`).getTime();
+  const endMs=new Date(`${endDate}T${end.slice(0,5)}:00`).getTime();
+  if(!Number.isFinite(startMs)||!Number.isFinite(endMs)||endMs<startMs)return {durationMinutes:0,completedHours:0,overtimeHours:0,overtimeAmount:0};
+  const durationMinutes=Math.floor((endMs-startMs)/60000);
+  const completedHours=Math.floor(durationMinutes/60);
+  const overtimeHours=Math.max(0,completedHours-12);
+  return {durationMinutes,completedHours,overtimeHours,overtimeAmount:overtimeHours*100};
+}
 
 function Login({onSignedIn}:{onSignedIn:(s:Session)=>void}) {
   const [email,setEmail]=useState(""); const [password,setPassword]=useState("");
@@ -93,6 +104,10 @@ function App() {
   const [showTrip,setShowTrip]=useState(false);
   const [editingTrip,setEditingTrip]=useState<Trip|null>(null);
   const [tripDate,setTripDate]=useState(today());
+  const [endDate,setEndDate]=useState(today());
+  const [overtimeApplicable,setOvertimeApplicable]=useState(false);
+  const [driverExpenses,setDriverExpenses]=useState("0");
+  const [driverNotes,setDriverNotes]=useState("");
   const [customerId,setCustomerId]=useState("");
   const [tripName,setTripName]=useState("");
   const [route,setRoute]=useState("");
@@ -185,21 +200,27 @@ function App() {
   const outstandingInvoiceValue=outstandingInvoices.reduce((n,i)=>n+Number(i.total_amount||0),0);
   const trackedDocumentCount=vehicles.reduce((n,v)=>n+[v.insurance_expiry,v.fitness_expiry,v.permit_expiry].filter(Boolean).length,0)+drivers.filter(d=>d.licence_expiry).length;
   const calculatedKms=Math.max(0,(Number(closingKms)||0)-(Number(openingKms)||0));
-  const tripPreview = Math.max(0,Number(fixedAmount)||0)+(calculatedKms*Math.max(0,Number(ratePerKm)||0))+(Math.max(0,Number(charges)||0))-(Math.max(0,Number(deductions)||0));
+  const overtime=calculateOvertime(tripDate,startTime,endDate,endTime);
+  const appliedOvertimeHours=overtimeApplicable?overtime.overtimeHours:0;
+  const appliedOvertimeAmount=appliedOvertimeHours*100;
+  const tripPreview=Math.max(0,Number(fixedAmount)||0)+(calculatedKms*Math.max(0,Number(ratePerKm)||0))+appliedOvertimeAmount+(Math.max(0,Number(charges)||0))-(Math.max(0,Number(deductions)||0));
 
   async function signOut(){await supabase?.auth.signOut();setSession(null);}
   async function addTrip(e:FormEvent){
     e.preventDefault();
     if(!supabase||!company||!session)return;
-    if(!route.trim() || !Number.isFinite(Number(openingKms)) || !Number.isFinite(Number(closingKms)) || Number(closingKms)<Number(openingKms) || Number(fixedAmount)<0 || Number(ratePerKm)<0 || Number(charges)<0 || Number(deductions)<0){setError("Enter a route, valid kilometre readings (closing KM must be greater than or equal to opening KM), and non-negative amounts.");return;}
+    if(!route.trim() || !tripDate || !endDate || endDate<tripDate || !Number.isFinite(Number(openingKms)) || !Number.isFinite(Number(closingKms)) || Number(closingKms)<Number(openingKms) || Number(fixedAmount)<0 || Number(ratePerKm)<0 || Number(charges)<0 || Number(deductions)<0 || Number(driverExpenses)<0){setError("Enter valid trip dates, route, kilometre readings and non-negative amounts.");return;}
+    if(startTime&&endTime&&endDate===tripDate&&endTime<startTime){setError("End time cannot be earlier than start time when both dates are the same.");return;}
     setSaving(true);setError("");
     const payload = {
-      company_id:company.id, trip_date:tripDate, customer_id:customerId||null,
+      company_id:company.id, trip_date:tripDate, end_date:endDate, customer_id:customerId||null,
       driver_id:driverId||null, vehicle_id:vehicleId||null,
+      overtime_applicable:overtimeApplicable, overtime_hours:appliedOvertimeHours,
+      driver_expenses:Number(driverExpenses)||0, driver_notes:driverNotes.trim()||null,
       trip_name:tripName.trim()||"Uncategorised", route_description:route.trim(), number_of_trips:1,
       rate_per_trip:Number(ratePerKm), opening_kms:Number(openingKms), closing_kms:Number(closingKms),
       total_kms:calculatedKms, start_time:startTime||null, end_time:endTime||null,
-      fixed_trip_amount:Number(fixedAmount), rate_per_km:Number(ratePerKm), total_amount:tripPreview,
+      fixed_trip_amount:Number(fixedAmount), rate_per_km:Number(ratePerKm), rate_per_trip:Math.max(0,Number(fixedAmount)||0)+(calculatedKms*Math.max(0,Number(ratePerKm)||0))+appliedOvertimeAmount, total_amount:tripPreview,
       additional_charges:Number(charges), deductions:Number(deductions), created_by:session.user.id, status:editingTrip?.status||"draft"
     };
     const result = editingTrip
@@ -207,14 +228,14 @@ function App() {
       : await supabase.from("trips").insert(payload);
     setSaving(false);
     if(result.error){setError(`Trip was not ${editingTrip?"updated":"saved"}: ${result.error.message}`);return;}
-    setShowTrip(false);setEditingTrip(null);setTripDate(today());setCustomerId("");setDriverId("");setVehicleId("");setTripName("");setRoute("");setOpeningKms("0");setClosingKms("0");setStartTime("");setEndTime("");setFixedAmount("0");setRatePerKm("0");setCharges("0");setDeductions("0");
+    setShowTrip(false);setEditingTrip(null);setTripDate(today());setEndDate(today());setOvertimeApplicable(false);setDriverExpenses("0");setDriverNotes("");setCustomerId("");setDriverId("");setVehicleId("");setTripName("");setRoute("");setOpeningKms("0");setClosingKms("0");setStartTime("");setEndTime("");setFixedAmount("0");setRatePerKm("0");setCharges("0");setDeductions("0");
     setToast(editingTrip?"Trip updated successfully.":"Trip saved successfully to your company database.");
     window.setTimeout(()=>setToast(""),4500);
     await loadWorkspace();
   }
 
   function editTrip(t:Trip){
-    setEditingTrip(t);setTripDate(t.trip_date);setCustomerId(t.customer_id||"");setDriverId(t.driver_id||"");setVehicleId(t.vehicle_id||"");setTripName(t.trip_name||"");setRoute(t.route_description);setOpeningKms(String(t.opening_kms??0));setClosingKms(String(t.closing_kms??t.total_kms??0));setStartTime(t.start_time||"");setEndTime(t.end_time||"");setFixedAmount(String(t.fixed_trip_amount??t.total_amount??0));setRatePerKm(String(t.rate_per_km??t.rate_per_trip??0));setCharges(String(t.additional_charges||0));setDeductions(String(t.deductions||0));setError("");setShowTrip(true);
+    setEditingTrip(t);setTripDate(t.trip_date);setEndDate(t.end_date||t.trip_date);setOvertimeApplicable(Boolean(t.overtime_applicable));setDriverExpenses(String(t.driver_expenses||0));setDriverNotes(t.driver_notes||"");setCustomerId(t.customer_id||"");setDriverId(t.driver_id||"");setVehicleId(t.vehicle_id||"");setTripName(t.trip_name||"");setRoute(t.route_description);setOpeningKms(String(t.opening_kms??0));setClosingKms(String(t.closing_kms??t.total_kms??0));setStartTime(t.start_time||"");setEndTime(t.end_time||"");setFixedAmount(String(t.fixed_trip_amount??t.total_amount??0));setRatePerKm(String(t.rate_per_km??t.rate_per_trip??0));setCharges(String(t.additional_charges||0));setDeductions(String(t.deductions||0));setError("");setShowTrip(true);
   }
   async function approveTrip(t:Trip){
     if(!supabase||!company)return;
@@ -249,7 +270,7 @@ function App() {
     <main className="main-area">
       <header className="topbar"><button className="mobile-menu" onClick={()=>setMobileOpen(true)}><Menu/></button><div className="crumb">Workspace <span>/</span> {page}</div><div className="top-actions"><button className="icon-action" aria-label="Open document alerts" onClick={()=>setPage("Vehicles")}><Bell size={19}/>{documentItems.length>0&&<i>{documentItems.length}</i>}</button><button className="avatar-button" aria-label="Open profile management" onClick={()=>setShowProfile(true)}>{session.user.user_metadata?.avatar_url?<img src={String(session.user.user_metadata.avatar_url)} alt="Profile"/>:(String(session.user.user_metadata?.full_name||userEmail).slice(0,1).toUpperCase())}</button></div></header>
       <div className="content workspace-content">
-        <div className="page-head"><div><div className="eyebrow">COMPANY WORKSPACE</div><h1>{page}</h1><p>{companyName}</p></div>{page==="Trips"&&<button className="primary" onClick={()=>{setEditingTrip(null);setTripDate(today());setCustomerId("");setDriverId("");setVehicleId("");setTripName("");setRoute("");setOpeningKms("0");setClosingKms("0");setStartTime("");setEndTime("");setFixedAmount("0");setRatePerKm("0");setCharges("0");setDeductions("0");setError("");setShowTrip(true)}}><Plus size={17}/> Add trip</button>}</div>
+        <div className="page-head"><div><div className="eyebrow">COMPANY WORKSPACE</div><h1>{page}</h1><p>{companyName}</p></div>{page==="Trips"&&<button className="primary" onClick={()=>{setEditingTrip(null);setTripDate(today());setEndDate(today());setOvertimeApplicable(false);setDriverExpenses("0");setDriverNotes("");setCustomerId("");setDriverId("");setVehicleId("");setTripName("");setRoute("");setOpeningKms("0");setClosingKms("0");setStartTime("");setEndTime("");setFixedAmount("0");setRatePerKm("0");setCharges("0");setDeductions("0");setError("");setShowTrip(true)}}><Plus size={17}/> Add trip</button>}</div>
         {error&&<div className="alert error"><AlertCircle size={17}/><span>{error}</span></div>}
         {!company ? <section className="panel"><h3>Workspace not available</h3><p>FleetOS could not identify an active company membership for this account.</p><button className="secondary" onClick={()=>void loadWorkspace()}><RefreshCw size={15}/> Retry</button></section> :
         page==="Dashboard" ? <>
@@ -285,7 +306,7 @@ function App() {
     </main>
     {showProfile&&<ProfileManager session={session} onClose={()=>setShowProfile(false)} onSessionUpdated={setSession}/>}
     {showTrip&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget&&!saving)setShowTrip(false)}}><section className="modal"><button className="close" onClick={()=>!saving&&setShowTrip(false)}><X/></button><div className="eyebrow">TRIP MANAGEMENT</div><h2>{editingTrip?"Edit trip":"Add new trip"}</h2><form onSubmit={addTrip}>
-      <label>Trip date *</label><input type="date" required value={tripDate} onChange={e=>setTripDate(e.target.value)}/>
+      <div className="form-row"><div><label>Start trip date *</label><input type="date" required value={tripDate} onChange={e=>{setTripDate(e.target.value);if(endDate<e.target.value)setEndDate(e.target.value);}}/></div><div><label>End trip date *</label><input type="date" required min={tripDate} value={endDate} onChange={e=>setEndDate(e.target.value)}/></div></div>
       <label>Customer (optional)</label><select value={customerId} onChange={e=>setCustomerId(e.target.value)}><option value="">Select customer</option>{customers.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
       <div className="form-row"><div><label>Driver (optional)</label><select value={driverId} onChange={e=>setDriverId(e.target.value)}><option value="">Select driver</option>{drivers.filter(d=>d.status==="active").map(d=><option key={d.id} value={d.id}>{d.full_name}{d.phone?` · ${d.phone}`:""}</option>)}</select>{drivers.filter(d=>d.status==="active").length===0&&<small className="muted">No active drivers found. Add or activate a driver in Drivers.</small>}</div><div><label>Vehicle (optional)</label><select value={vehicleId} onChange={e=>setVehicleId(e.target.value)}><option value="">Select vehicle</option>{vehicles.filter(v=>v.status==="active").map(v=><option key={v.id} value={v.id}>{v.vehicle_number}{v.make_model?` · ${v.make_model}`:""}</option>)}</select>{vehicles.filter(v=>v.status==="active").length===0&&<small className="muted">No active vehicles found. Add or activate a vehicle in Vehicles.</small>}</div></div>
       <label>Trip name / category *</label><input required value={tripName} onChange={e=>setTripName(e.target.value)} placeholder="e.g. Fixed Trips, Adhoc Trips"/>
@@ -293,15 +314,17 @@ function App() {
       <div className="form-row"><div><label>Opening KM *</label><input type="number" min="0" step="0.1" required value={openingKms} onChange={e=>setOpeningKms(e.target.value)}/></div><div><label>Closing KM *</label><input type="number" min="0" step="0.1" required value={closingKms} onChange={e=>setClosingKms(e.target.value)}/></div></div>
       <div className="form-row"><div><label>Start time</label><input type="time" value={startTime} onChange={e=>setStartTime(e.target.value)}/></div><div><label>End time</label><input type="time" value={endTime} onChange={e=>setEndTime(e.target.value)}/></div></div>
       <div className="total-preview"><span>Total kilometres travelled</span><strong>{calculatedKms.toLocaleString("en-IN")} KM</strong></div>
+      <div className="total-preview overtime-control"><label style={{display:"flex",alignItems:"center",gap:10,cursor:"pointer",margin:0}}><input type="checkbox" checked={overtimeApplicable} onChange={e=>setOvertimeApplicable(e.target.checked)} style={{width:18,height:18}}/><strong>Overtime applicable</strong></label><div><strong>{overtimeApplicable?`${appliedOvertimeHours} hours · ${money(appliedOvertimeAmount)}`:"Overtime not applied"}</strong></div><small>{startTime&&endTime?`${Math.floor(overtime.durationMinutes/60)} hours ${overtime.durationMinutes%60} minutes recorded · ₹100 per completed hour after 12 hours`:"Enter start/end dates and times. ₹100 per completed hour after 12 hours."}</small></div>
       <div className="form-row"><div><label>Fixed trip amount (₹) *</label><input type="number" min="0" step="0.01" required value={fixedAmount} onChange={e=>setFixedAmount(e.target.value)}/></div><div><label>Rate per KM (₹) *</label><input type="number" min="0" step="0.01" required value={ratePerKm} onChange={e=>setRatePerKm(e.target.value)}/></div></div>
       <div className="form-row"><div><label>Additional charges (₹)</label><input type="number" min="0" step="0.01" value={charges} onChange={e=>setCharges(e.target.value)}/></div><div><label>Deductions (₹)</label><input type="number" min="0" step="0.01" value={deductions} onChange={e=>setDeductions(e.target.value)}/></div></div>
-      <div className="total-preview"><span>Calculated trip total</span><strong>{money(tripPreview)}</strong><small>{money(Number(fixedAmount)||0)} fixed + {calculatedKms.toLocaleString("en-IN")} KM × {money(Number(ratePerKm)||0)} per KM</small></div>
+      <div className="form-row"><div><label>Driver expenses (₹)</label><input type="number" min="0" step="0.01" value={driverExpenses} onChange={e=>setDriverExpenses(e.target.value)}/></div><div><label>Driver notes</label><input value={driverNotes} onChange={e=>setDriverNotes(e.target.value)} placeholder="Toll, fuel, trip notes…"/></div></div>
+      <div className="total-preview"><span>Calculated trip total</span><strong>{money(tripPreview)}</strong><small>{money(Number(fixedAmount)||0)} fixed + {calculatedKms.toLocaleString("en-IN")} KM × {money(Number(ratePerKm)||0)} per KM + {money(appliedOvertimeAmount)} overtime</small></div>
       <div className="modal-actions"><button type="button" className="secondary" disabled={saving} onClick={()=>setShowTrip(false)}>Cancel</button><button className="primary" disabled={saving}>{saving?"Saving to database…":editingTrip?"Update trip":"Save trip"}</button></div>
     </form></section></div>}
     {toast&&<div className="toast">{toast}</div>}
   </div>;
 }
 function Stat({label,value,icon,note,onClick}:{label:string;value:string;icon:any;note:string;onClick?:()=>void}){return <button type="button" className="stat-card stat-action" onClick={onClick}><div className="stat-top"><span>{label}</span><i>{icon}</i></div><strong>{value}</strong><small>{note}</small></button>}
-function TripTable({trips,drivers=[],vehicles=[],onEdit,onDelete,onApprove,onRowClick}:{trips:Trip[];drivers?:Driver[];vehicles?:Vehicle[];onEdit?:(t:Trip)=>void;onDelete?:(t:Trip)=>void;onApprove?:(t:Trip)=>void;onRowClick?:()=>void}){return <div className="table-wrap"><table><thead><tr><th>DATE</th><th>TRIP NAME / CATEGORY</th><th>ROUTE DESCRIPTION</th><th>CUSTOMER</th><th>DRIVER</th><th>VEHICLE</th><th>TOTAL KM</th><th>START / END</th><th>FIXED AMOUNT</th><th>RATE / KM</th><th>TOTAL</th><th>STATUS</th>{onEdit&&<th>ACTIONS</th>}</tr></thead><tbody>{trips.length===0?<tr><td colSpan={onEdit?13:12} className="empty">No trips recorded yet.</td></tr>:trips.map(t=><tr key={t.id} className={onRowClick?"dashboard-trip-row":""} onClick={onRowClick} onKeyDown={e=>{if(onRowClick&&(e.key==="Enter"||e.key===" ")){e.preventDefault();onRowClick();}}} tabIndex={onRowClick?0:undefined} role={onRowClick?"button":undefined}><td>{new Date(t.trip_date+"T00:00:00").toLocaleDateString("en-IN")}</td><td>{t.trip_name||"Uncategorised"}</td><td>{t.route_description}</td><td>{t.customers?.name||"—"}</td><td>{drivers.find(d=>d.id===t.driver_id)?.full_name||"—"}</td><td>{vehicles.find(v=>v.id===t.vehicle_id)?.vehicle_number||"—"}</td><td>{t.total_kms!=null?`${Number(t.total_kms).toLocaleString("en-IN")} KM`:Number(t.number_of_trips)}</td><td>{t.start_time||t.end_time?`${t.start_time||"—"} / ${t.end_time||"—"}`:"—"}</td><td>{t.fixed_trip_amount!=null?money(Number(t.fixed_trip_amount)):"—"}</td><td>{money(Number(t.rate_per_km??t.rate_per_trip))}</td><td><b>{money(Number(t.total_amount))}</b></td><td><span className="status">{t.status}</span></td>{onEdit&&<td>{(t.status==="draft"||t.status==="submitted")&&<button className="primary table-action" onClick={()=>onApprove?.(t)}>Approve</button>} <button className="secondary table-action" disabled={t.status==="invoiced"||t.status==="cancelled"} onClick={()=>onEdit(t)}>Edit</button> <button className="secondary table-action danger-action" disabled={t.status==="invoiced"} onClick={()=>onDelete?.(t)}>Delete</button></td>}</tr>)}</tbody></table></div>}
+function TripTable({trips,drivers=[],vehicles=[],onEdit,onDelete,onApprove,onRowClick}:{trips:Trip[];drivers?:Driver[];vehicles?:Vehicle[];onEdit?:(t:Trip)=>void;onDelete?:(t:Trip)=>void;onApprove?:(t:Trip)=>void;onRowClick?:()=>void}){return <div className="table-wrap"><table><thead><tr><th>START / END DATE</th><th>TRIP NAME / CATEGORY</th><th>ROUTE DESCRIPTION</th><th>CUSTOMER</th><th>DRIVER</th><th>VEHICLE</th><th>TOTAL KM</th><th>START / END</th><th>OT</th><th>DRIVER EXPENSES</th><th>FIXED AMOUNT</th><th>RATE / KM</th><th>TOTAL</th><th>STATUS</th>{onEdit&&<th>ACTIONS</th>}</tr></thead><tbody>{trips.length===0?<tr><td colSpan={onEdit?15:14} className="empty">No trips recorded yet.</td></tr>:trips.map(t=><tr key={t.id} className={onRowClick?"dashboard-trip-row":""} onClick={onRowClick} onKeyDown={e=>{if(onRowClick&&(e.key==="Enter"||e.key===" ")){e.preventDefault();onRowClick();}}} tabIndex={onRowClick?0:undefined} role={onRowClick?"button":undefined}><td>{new Date(t.trip_date+"T00:00:00").toLocaleDateString("en-IN")}{t.end_date&&t.end_date!==t.trip_date?` – ${new Date(t.end_date+"T00:00:00").toLocaleDateString("en-IN")}`:""}</td><td>{t.trip_name||"Uncategorised"}</td><td>{t.route_description}</td><td>{t.customers?.name||"—"}</td><td>{drivers.find(d=>d.id===t.driver_id)?.full_name||"—"}</td><td>{vehicles.find(v=>v.id===t.vehicle_id)?.vehicle_number||"—"}</td><td>{t.total_kms!=null?`${Number(t.total_kms).toLocaleString("en-IN")} KM`:Number(t.number_of_trips)}</td><td>{t.start_time||t.end_time?`${t.start_time||"—"} / ${t.end_time||"—"}`:"—"}</td><td>{t.overtime_applicable?`${Number(t.overtime_hours||0)}h · ${money(Number(t.overtime_hours||0)*100)}`:"—"}</td><td title={t.driver_notes||undefined}>{Number(t.driver_expenses)>0?money(Number(t.driver_expenses)):"—"}</td><td>{t.fixed_trip_amount!=null?money(Number(t.fixed_trip_amount)):"—"}</td><td>{money(Number(t.rate_per_km??t.rate_per_trip))}</td><td><b>{money(Number(t.total_amount))}</b></td><td><span className="status">{t.status}</span></td>{onEdit&&<td>{(t.status==="draft"||t.status==="submitted")&&<button className="primary table-action" onClick={()=>onApprove?.(t)}>Approve</button>} <button className="secondary table-action" disabled={t.status==="invoiced"||t.status==="cancelled"} onClick={()=>onEdit(t)}>Edit</button> <button className="secondary table-action danger-action" disabled={t.status==="invoiced"} onClick={()=>onDelete?.(t)}>Delete</button></td>}</tr>)}</tbody></table></div>}
 function SimpleTable({headers,rows,empty}:{headers:string[];rows:string[][];empty:string}){return <div className="table-wrap"><table><thead><tr>{headers.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{rows.length===0?<tr><td className="empty" colSpan={headers.length}>{empty}</td></tr>:rows.map((r,i)=><tr key={i}>{r.map((v,j)=><td key={j}>{v}</td>)}</tr>)}</tbody></table></div>}
 export default App;
