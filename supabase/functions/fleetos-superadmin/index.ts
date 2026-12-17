@@ -1,0 +1,139 @@
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
+
+const cors = {
+  "Access-Control-Allow-Origin": Deno.env.get("ADMIN_ALLOWED_ORIGIN") || "https://admin.balusolutions.in",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin",
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+
+  const authHeader = req.headers.get("Authorization") || "";
+  const token = authHeader.replace(/^Bearer\s+/i, "");
+  if (!token) return json({ error: "Authentication required" }, 401);
+
+  const url = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  if (!url || !serviceKey || !anonKey) return json({ error: "Admin service is not configured" }, 503);
+
+  const authClient = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: authData, error: authError } = await authClient.auth.getUser(token);
+  if (authError || !authData.user) return json({ error: "Invalid or expired session" }, 401);
+
+  // Authorization is read only from protected app_metadata, never user-editable user_metadata.
+  const appMeta = authData.user.app_metadata || {};
+  const isSuperAdmin = appMeta.fleetos_superadmin === true ||
+    (Array.isArray(appMeta.roles) && appMeta.roles.includes("fleetos_superadmin"));
+  if (!isSuperAdmin) return json({ error: "Super Admin access is not enabled for this account" }, 403);
+
+  const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  try {
+    const body = await req.json().catch(() => ({}));
+    const action = typeof body.action === "string" ? body.action : "";
+
+    if (action === "overview") {
+      const [companies, activeCompanies, vehicles, drivers, trips, members, subs] = await Promise.all([
+        admin.from("companies").select("id", { count: "exact", head: true }),
+        admin.from("companies").select("id", { count: "exact", head: true }).eq("status", "active"),
+        admin.from("vehicles").select("id", { count: "exact", head: true }),
+        admin.from("drivers").select("id", { count: "exact", head: true }),
+        admin.from("trips").select("id", { count: "exact", head: true }),
+        admin.from("company_members").select("user_id", { count: "exact", head: true }),
+        admin.from("subscriptions").select("status,billing_cycle,plan:plans(monthly_price_paise,annual_price_paise)")
+      ]);
+      const errors = [companies,activeCompanies,vehicles,drivers,trips,members,subs].filter(x => x.error);
+      if (errors.length) throw new Error("Unable to read one or more platform summary tables");
+      const statuses = new Map<string,number>();
+      let active = 0, trial = 0, mrr = 0;
+      for (const s of subs.data || []) {
+        const status = String(s.status || "unknown").toLowerCase();
+        statuses.set(status,(statuses.get(status)||0)+1);
+        if (status === "active") {
+          active++;
+          const plan = Array.isArray(s.plan) ? s.plan[0] : s.plan;
+          const monthly = Number(plan?.monthly_price_paise || 0);
+          const annual = Number(plan?.annual_price_paise || 0);
+          mrr += String(s.billing_cycle).toLowerCase() === "annual" ? annual / 12 : monthly;
+        }
+        if (status === "trial" || status === "trialing") trial++;
+      }
+      const { data: recent } = await admin.from("companies")
+        .select("id,display_name,legal_name,email,phone,status,created_at")
+        .order("created_at",{ascending:false}).limit(6);
+      const recentIds = (recent || []).map(x=>x.id);
+      const [recentMembers,recentSubs] = recentIds.length ? await Promise.all([
+        admin.from("company_members").select("company_id").in("company_id",recentIds),
+        admin.from("subscriptions").select("company_id,status,plan:plans(name)").in("company_id",recentIds)
+      ]) : [{data:[]},{data:[]}];
+      const memberCounts = new Map<string,number>();
+      for (const m of recentMembers.data || []) memberCounts.set(m.company_id,(memberCounts.get(m.company_id)||0)+1);
+      const subMap = new Map<string,any>();
+      for (const s of recentSubs.data || []) subMap.set(s.company_id,s);
+      const recentWorkspaces = (recent||[]).map(w=>{
+        const s=subMap.get(w.id); const plan=Array.isArray(s?.plan)?s?.plan[0]:s?.plan;
+        return {...w,member_count:memberCounts.get(w.id)||0,subscription_status:s?.status||"no subscription",plan_name:plan?.name||"No plan"};
+      });
+      return json({
+        workspaces:companies.count||0,active_workspaces:activeCompanies.count||0,
+        users:members.count||0,vehicles:vehicles.count||0,drivers:drivers.count||0,trips:trips.count||0,
+        active_subscriptions:active,trial_subscriptions:trial,monthly_recurring_revenue_paise:Math.round(mrr),
+        subscription_mix:Array.from(statuses,([status,count])=>({status,count})),recent_workspaces:recentWorkspaces
+      });
+    }
+
+    if (action === "workspaces") {
+      const { data: companies, error } = await admin.from("companies")
+        .select("id,display_name,legal_name,email,phone,status,created_at").order("created_at",{ascending:false}).limit(1000);
+      if (error) throw new Error("Unable to load workspaces");
+      const ids=(companies||[]).map(x=>x.id);
+      const [members,subs] = ids.length ? await Promise.all([
+        admin.from("company_members").select("company_id").in("company_id",ids),
+        admin.from("subscriptions").select("company_id,status,plan:plans(name)").in("company_id",ids)
+      ]) : [{data:[]},{data:[]}];
+      const counts=new Map<string,number>(); for(const m of members.data||[])counts.set(m.company_id,(counts.get(m.company_id)||0)+1);
+      const sm=new Map<string,any>(); for(const s of subs.data||[])sm.set(s.company_id,s);
+      return json({workspaces:(companies||[]).map(w=>{const s=sm.get(w.id);const p=Array.isArray(s?.plan)?s?.plan[0]:s?.plan;return {...w,member_count:counts.get(w.id)||0,subscription_status:s?.status||"no subscription",plan_name:p?.name||"No plan"};})});
+    }
+
+    if (action === "users") {
+      const { data: authUsers, error } = await admin.auth.admin.listUsers({page:1,perPage:1000});
+      if (error) throw new Error("Unable to load user directory");
+      const ids=(authUsers.users||[]).map(u=>u.id);
+      const [profiles,members] = ids.length ? await Promise.all([
+        admin.from("profiles").select("user_id,full_name").in("user_id",ids),
+        admin.from("company_members").select("user_id,company_id").in("user_id",ids)
+      ]) : [{data:[]},{data:[]}];
+      const names=new Map<string,string>();for(const p of profiles.data||[])if(p.full_name)names.set(p.user_id,p.full_name);
+      const counts=new Map<string,number>();for(const m of members.data||[])counts.set(m.user_id,(counts.get(m.user_id)||0)+1);
+      return json({users:(authUsers.users||[]).map(u=>({id:u.id,email:u.email||null,full_name:names.get(u.id)||u.user_metadata?.full_name||null,created_at:u.created_at,last_sign_in_at:u.last_sign_in_at||null,company_count:counts.get(u.id)||0}))});
+    }
+
+    if (action === "subscriptions") {
+      const {data,error}=await admin.from("subscriptions").select("id,company_id,plan_id,status,billing_cycle,current_period_start,current_period_end,trial_ends_at,cancel_at_period_end,razorpay_subscription_id,plan:plans(name)").order("created_at",{ascending:false}).limit(1000);
+      if(error)throw new Error("Unable to load subscriptions");
+      const ids=[...new Set((data||[]).map(x=>x.company_id))];
+      const {data:companies}=ids.length?await admin.from("companies").select("id,display_name,legal_name").in("id",ids):{data:[]};
+      const names=new Map((companies||[]).map(c=>[c.id,c.display_name||c.legal_name||c.id]));
+      return json({subscriptions:(data||[]).map(s=>{const p=Array.isArray(s.plan)?s.plan[0]:s.plan;return {...s,workspace_name:names.get(s.company_id)||s.company_id,plan_name:p?.name||"—"};})});
+    }
+
+    if (action === "activity") {
+      const {data,error}=await admin.from("audit_logs").select("id,company_id,actor_user_id,action,entity_type,entity_id,details,created_at").order("created_at",{ascending:false}).limit(100);
+      if(error)throw new Error("Unable to load platform activity");
+      const ids=[...new Set((data||[]).map(x=>x.company_id).filter(Boolean))];
+      const {data:companies}=ids.length?await admin.from("companies").select("id,display_name,legal_name").in("id",ids):{data:[]};
+      const names=new Map((companies||[]).map(c=>[c.id,c.display_name||c.legal_name||"Workspace"]));
+      return json({events:(data||[]).map(e=>({...e,company_name:e.company_id?names.get(e.company_id)||"Workspace":"Platform"}))});
+    }
+    return json({error:"Unknown admin action"},400);
+  } catch (error) {
+    console.error("fleetos-superadmin error", error);
+    return json({error:error instanceof Error?error.message:"Admin request failed"},500);
+  }
+});
