@@ -259,8 +259,8 @@ function App() {
           </div>
           <div className="dashboard-finance-grid">
             <button className="dashboard-finance-card collection-card" onClick={()=>setPage("Payments")}><span className="finance-icon"><Banknote size={19}/></span><span><small>Payments collected this month</small><strong>{money(monthlyCollections)}</strong><em>Open payment register <ArrowUpRight size={13}/></em></span></button>
-            <button className="dashboard-finance-card expense-card" onClick={()=>setPage("Expenses")}><span className="finance-icon"><Receipt size={19}/></span><span><small>Expenses this month</small><strong>{money(monthlyExpensesTotal)}</strong><em>Open expense register <ArrowUpRightIcon/></em></span></button>
-            <button className="dashboard-finance-card pending-card" onClick={()=>setPage("Trips")}><span className="finance-icon"><ClipboardList size={19}/></span><span><small>Trips awaiting approval</small><strong>{pendingTrips.length}</strong><em>Review trip entries <ArrowUpRightIcon/></em></span></button>
+            <button className="dashboard-finance-card expense-card" onClick={()=>setPage("Expenses")}><span className="finance-icon"><Receipt size={19}/></span><span><small>Expenses this month</small><strong>{money(monthlyExpensesTotal)}</strong><em>Open expense register <ArrowUpRight/></em></span></button>
+            <button className="dashboard-finance-card pending-card" onClick={()=>setPage("Trips")}><span className="finance-icon"><ClipboardList size={19}/></span><span><small>Trips awaiting approval</small><strong>{pendingTrips.length}</strong><em>Review trip entries <ArrowUpRight/></em></span></button>
           </div>
           <div className="dashboard-tracker-grid">
             <section className="panel dashboard-tracker-panel"><div className="panel-head"><div><div className="section-icon-title"><ShieldCheck size={18}/><h3>Vehicle & driver document tracker</h3></div><p>Documents expiring within the next 30 days or already expired</p></div><button className="secondary" onClick={()=>setPage("Vehicles")}>Manage fleet</button></div>
