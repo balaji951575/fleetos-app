@@ -190,8 +190,9 @@ body{background-image:radial-gradient(ellipse at 8% 8%,rgba(25,185,112,.13),tran
 .road-skyline i{display:block;flex:1;border:1px solid #2a5039;border-bottom:0;background:linear-gradient(180deg,#152a1d,#0d1a12);height:42%;border-radius:5px 5px 0 0}.road-skyline i:nth-child(2n){height:75%}.road-skyline i:nth-child(3n){height:58%}
 .road-svg{position:absolute;inset:40px 0 0;width:100%;height:calc(100% - 40px);overflow:visible}
 .road-dashes{animation:roadDash 1.8s linear infinite}
-.moving-truck{animation:truckJourney 8s ease-in-out infinite;transform-origin:50% 50%}
-.moving-truck circle{transform-box:fill-box;transform-origin:center;animation:wheelRoll .7s linear infinite}
+.moving-truck{transform-box:fill-box;transform-origin:center;will-change:transform}
+.moving-truck .truck-wheel{transform-box:view-box;transform-origin:center}
+
 .route-node{position:absolute;z-index:2;display:flex;align-items:center;gap:8px;font-size:8px;letter-spacing:.13em;color:#c8d8ce;font-weight:800}.route-node span{width:8px;height:8px;border-radius:50%;background:#39dc91;box-shadow:0 0 0 5px #35dc9125}.node-start{left:25px;bottom:65px}.node-end{right:22px;top:47px}.node-end span{background:#f4fff8}
 .road-chip{position:absolute;z-index:3;display:flex;align-items:center;gap:9px;padding:10px 12px;border:1px solid #294434;border-radius:10px;background:rgba(10,22,14,.94);box-shadow:0 15px 35px #0005;animation:chipDrift 5s ease-in-out infinite}
 .road-chip b,.road-chip small{display:block}.road-chip b{font-size:9px;color:#f1f8f3}.road-chip small{font-size:8px;color:#91a398;margin-top:3px}.road-chip i{font-style:normal;color:#3fe099;font-size:13px}.chip-icon{width:27px;height:27px;display:grid;place-items:center;background:#17442d;color:#49e39b;border-radius:8px}.chip-trip{left:20px;top:22px}.chip-invoice{right:18px;bottom:24px;animation-delay:-2.5s}
@@ -249,7 +250,7 @@ body{background-image:radial-gradient(ellipse at 8% 8%,rgba(25,185,112,.13),tran
 .difference-grid h3{font:800 16px Manrope;color:#f3f8f4;margin:14px 0 8px}
 .difference-grid p{font-size:10px;line-height:1.75;color:#a2b1a7}
 @keyframes roadDash{to{stroke-dashoffset:-80}}
-@keyframes truckJourney{0%,8%{transform:translate(-105px,65px) rotate(-5deg)}30%{transform:translate(-20px,5px) rotate(4deg)}56%{transform:translate(70px,45px) rotate(-3deg)}82%,100%{transform:translate(160px,-62px) rotate(-7deg)}}
+
 @keyframes wheelRoll{to{transform:rotate(360deg)}}
 @keyframes chipDrift{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
 @keyframes barRise{to{transform:scaleY(1)}}
@@ -258,6 +259,6 @@ body{background-image:radial-gradient(ellipse at 8% 8%,rgba(25,185,112,.13),tran
 @media(max-width:1000px){.workflow-track{grid-template-columns:1fr 1fr;gap:14px}.workflow-arrow{display:none}.command-grid{grid-template-columns:1fr 1fr}.command-large{grid-row:span 2}.audience-card{grid-template-columns:1fr}.audience-art{min-height:220px}}
 @media(max-width:760px){.road-layout{grid-template-columns:1fr;gap:25px}.road-showcase{padding:65px 0}.road-stage{min-height:330px}.road-svg{inset:35px 0 0;height:calc(100% - 35px)}.command-grid{grid-template-columns:1fr 1fr}.command-large{grid-column:1/-1;grid-row:auto;min-height:390px}.command-bars{height:170px}.audience-grid{grid-template-columns:1fr}.audience-card{grid-template-columns:.8fr 1.2fr}.difference-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){.workflow-track{grid-template-columns:1fr}.workflow-track article{min-height:0}.workflow-track p{min-height:0}.command-grid{grid-template-columns:1fr}.command-large{grid-column:auto;min-height:390px}.audience-card{grid-template-columns:1fr}.audience-art{min-height:230px}.road-stage{min-height:285px}.road-chip{transform:scale(.85);transform-origin:top left}.chip-invoice{transform-origin:bottom right}.node-start{bottom:48px}.node-end{top:36px}.road-caption{font-size:6px}.difference-grid{grid-template-columns:1fr 1fr}.road-copy h2,.command-heading h2{font-size:39px}}
-@media(prefers-reduced-motion:reduce){.moving-truck,.moving-truck circle,.road-dashes,.road-chip,.driver-phone,.owner-screen,.command-orbit,.command-bars i{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.moving-truck,.moving-truck animateMotion,.moving-truck .truck-wheel animateTransform,.moving-truck circle,.road-dashes,.road-chip,.driver-phone,.owner-screen,.command-orbit,.command-bars i{animation:none!important}}
 
 .reveal-on-scroll{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.75,.25,1)}.reveal-on-scroll.is-visible{opacity:1;transform:translateY(0)}@media(prefers-reduced-motion:reduce){.reveal-on-scroll{opacity:1;transform:none;transition:none}}
