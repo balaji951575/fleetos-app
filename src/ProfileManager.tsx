@@ -26,31 +26,11 @@ export default function ProfileManager({ session, onClose, onSessionUpdated }: P
   const beginOtp = async () => {
     if (!supabase) return;
     setBusy(true); setError(""); setMessage("");
-    const { error: otpError } = await supabase.auth.signInWithOtp({
-      email,
-      options: { shouldCreateUser: false }
-    });
+    const { error: otpError } = await supabase.auth.reauthenticate();
     setBusy(false);
     if (otpError) { setError(otpError.message); return; }
     setOtpSent(true); setVerified(false);
-    setMessage(`A one-time code has been sent to ${email}. Enter it below to verify your identity.`);
-  };
-
-  const verifyOtp = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!supabase) return;
-    setBusy(true); setError(""); setMessage("");
-    const { data, error: verifyError } = await supabase.auth.verifyOtp({ email, token: otp.trim(), type: "email" });
-    setBusy(false);
-    if (verifyError) { setError(verifyError.message); return; }
-    if (!data.user || data.user.id !== user.id || !data.session) {
-      await supabase.auth.signOut();
-      setError("The verification code did not authenticate this profile. Please sign in again.");
-      return;
-    }
-    onSessionUpdated(data.session);
-    setVerified(true);
-    setMessage("Email OTP verified. You can now save protected account changes.");
+    setMessage("A password reauthentication code has been sent to " + email + ". Enter it below when saving your new password.");
   };
 
   const saveProfile = async (event: FormEvent) => {
@@ -71,10 +51,10 @@ export default function ProfileManager({ session, onClose, onSessionUpdated }: P
     if (password.length < 8) { setError("Use at least 8 characters for your new password."); return; }
     if (password !== confirmPassword) { setError("The passwords do not match."); return; }
     setBusy(true); setError(""); setMessage("");
-    const { error: updateError } = await supabase.auth.updateUser({ password });
+    const { error: updateError } = await supabase.auth.updateUser({ password, nonce: otp.trim() });
     setBusy(false);
     if (updateError) { setError(updateError.message); return; }
-    setPassword(""); setConfirmPassword("");
+    setPassword(""); setConfirmPassword(""); setOtp(""); setOtpSent(false); setVerified(false);
     setMessage("Password changed successfully.");
   };
 
@@ -130,24 +110,20 @@ export default function ProfileManager({ session, onClose, onSessionUpdated }: P
       <div className="profile-section">
         <h3><ShieldCheck size={16}/> Verify with email OTP</h3>
         <p className="profile-help">A code is sent to your current sign-in email before changing your password or email address.</p>
-        {!otpSent ? <button className="secondary" onClick={beginOtp} disabled={busy}><Mail size={15}/> {busy ? "Sending code…" : "Send verification code"}</button> :
-          <form onSubmit={verifyOtp} className="profile-otp-form">
-            <label>6-digit verification code<input inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={otp} onChange={e => setOtp(e.target.value)} placeholder="Enter email OTP" required/></label>
-            <div className="profile-inline-actions"><button className="primary" disabled={busy || !otp.trim()}>{busy ? "Verifying…" : "Verify OTP"}</button><button type="button" className="link-button" onClick={beginOtp} disabled={busy}>Resend code</button></div>
-          </form>}
-        {verified && <div className="profile-verified"><CheckCircle2 size={15}/> Identity verified</div>}
+        <button className="secondary" onClick={beginOtp} disabled={busy}><Mail size={15}/> {busy ? "Sending code…" : otpSent ? "Resend password OTP" : "Send password OTP"}</button>
+        {otpSent && <label>Reauthentication OTP<input inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={otp} onChange={e => setOtp(e.target.value)} placeholder="Enter code from email" required/></label>}
       </div>
       <form className="profile-section" onSubmit={savePassword}>
         <h3><KeyRound size={16}/> Change password</h3>
         <label>New password<input type="password" minLength={8} autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} required disabled={!verified}/></label>
         <label>Confirm new password<input type="password" minLength={8} autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} required disabled={!verified}/></label>
-        <button className="primary" disabled={!verified || busy}>Update password</button>
+        <button className="primary" disabled={!otpSent || !otp.trim() || busy}>Update password with OTP</button>
       </form>
       <form className="profile-section" onSubmit={saveEmail}>
         <h3><Mail size={16}/> Update email address</h3>
         <label>New email address<input type="email" value={newEmail} onChange={e => setNewEmail(e.target.value)} required disabled={!verified}/></label>
         <button className="primary" disabled={!verified || busy}>Send email change confirmation</button>
-        <p className="profile-help">The new address becomes active only after completing the confirmation sent by Supabase. Depending on your Auth security settings, confirmation may also be required at your current address.</p>
+        <p className="profile-help">The new address becomes active only after completing the confirmation sent by Supabase. Supabase sends a confirmation to the required email addresses before the new sign-in email becomes active.</p>
       </form>
       {error && <div className="alert error">{error}</div>}
       {message && <div className="alert success">{message}</div>}
