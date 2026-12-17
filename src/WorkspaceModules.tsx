@@ -1,13 +1,22 @@
-import {useEffect,useMemo,useState} from "react";
+import {lazy,Suspense,useEffect,useMemo,useState} from "react";
 import {supabase} from "./supabase";
 import {Plus,RefreshCw,Pencil,Trash2,Search,Printer,Palette,Upload,FileText} from "lucide-react";
-import EMITracker from "./EMITracker";
-import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.mjs";
-import pdfWorkerUrl from "pdfjs-dist/legacy/build/pdf.worker.mjs?url";
-
-(pdfjsLib as any).GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+const EMITracker=lazy(()=>import("./EMITracker"));
+let pdfJsPromise:Promise<any>|null=null;
+async function getPdfJs(){
+ if(!pdfJsPromise)pdfJsPromise=Promise.all([
+  import("pdfjs-dist/legacy/build/pdf.mjs"),
+  import("pdfjs-dist/legacy/build/pdf.worker.mjs?url")
+ ]).then(([pdfModule,workerModule])=>{
+  const lib:any=pdfModule;
+  lib.GlobalWorkerOptions.workerSrc=(workerModule as any).default;
+  return lib;
+ });
+ return pdfJsPromise;
+}
 async function renderLetterheadPdf(url:string){
- const task=(pdfjsLib as any).getDocument({url});
+ const pdfjsLib=await getPdfJs();
+ const task=pdfjsLib.getDocument({url});
  const pdf=await task.promise;
  const page=await pdf.getPage(1);
  const viewport=page.getViewport({scale:1.6});
@@ -33,10 +42,10 @@ const configs:any={
 export default function WorkspaceModules({page,company,userId,customers,vehicles,trips,onChanged}:Props){
  const [rows,setRows]=useState<any[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(""),[search,setSearch]=useState(""),[editing,setEditing]=useState<any|null>(null),[form,setForm]=useState<any>({});
  const cfg=configs[page];
- async function load(){if(!supabase||!company)return;setBusy(true);setError("");if(!cfg){setBusy(false);return;}const {data,error}=await supabase.from(cfg.table).select("*").eq("company_id",company.id).order("created_at",{ascending:false}).limit(500);if(error)setError(error.message);else setRows(data||[]);setBusy(false);}
+ async function load(){if(!supabase||!company||!cfg)return;setBusy(true);setError("");try{const columns=Array.from(new Set(["id","company_id","created_at","updated_at",...(cfg.fields||[]).map((f:any)=>f[0]),...(cfg.cols||[]).map((c:any)=>c[0]),...(page==="Customers"?["billing_address"]:[])]));const {data,error}=await supabase.from(cfg.table).select(columns.join(",")).eq("company_id",company.id).order("created_at",{ascending:false}).limit(500);if(error)throw error;setRows(data||[]);}catch(err:any){setError(err?.message||"Unable to load workspace records.");}finally{setBusy(false);}}
  useEffect(()=>{if(page!=="EMI Tracker"&&page!=="Invoices")void load();},[page,company?.id]);
  const filtered=useMemo(()=>rows.filter(r=>JSON.stringify(r).toLowerCase().includes(search.toLowerCase())),[rows,search]);
- if(page==="EMI Tracker") return <EMITracker company={company} vehicles={vehicles} onChanged={onChanged}/>;
+ if(page==="EMI Tracker") return <Suspense fallback={<div className="module-loading"><span className="loading-orb"/>Loading EMI tracker…</div>}><EMITracker company={company} vehicles={vehicles} onChanged={onChanged}/></Suspense>;
  function openNew(){const x:any={};cfg.fields.forEach((f:any)=>{x[f[0]]=f[0]==="expense_date"||f[0]==="payment_date"?today():f[0]==="status"?"active":""});if(page==="Customers")Object.assign(x,{address_line1:"",address_line2:"",city:"",state:"",pincode:"",country:"India"});setForm(x);setEditing({});setError("");}
  function openEdit(row:any){const address=row.billing_address&&typeof row.billing_address==="object"?row.billing_address:{};setForm({...row,...(page==="Customers"?{address_line1:address.line1||address.address_line1||"",address_line2:address.line2||address.address_line2||"",city:address.city||"",state:address.state||"",pincode:address.pincode||address.postal_code||"",country:address.country||"India"}:{})});setEditing(row);setError("");}
  async function save(e:any){e.preventDefault();if(!supabase)return;setBusy(true);setError("");let failed=false;const payload:any={...form,company_id:company.id};delete payload.id;delete payload.created_at;delete payload.updated_at;if(page==="Customers"){payload.billing_address={line1:form.address_line1||"",line2:form.address_line2||"",city:form.city||"",state:form.state||"",pincode:form.pincode||"",country:form.country||"India"};["address_line1","address_line2","city","state","pincode","country"].forEach(k=>delete payload[k]);if(!payload.name?.trim()){setBusy(false);setError("Customer / company name is required.");return;}payload.name=payload.name.trim();payload.gstin=payload.gstin?.trim().toUpperCase()||null;}if(page==="Payments"&&!payload.customer_id)delete payload.customer_id;Object.keys(payload).forEach(k=>{if(payload[k]==="")payload[k]=null});if(editing?.id){const {error}=await supabase.from(cfg.table).update(payload).eq("id",editing.id).eq("company_id",company.id);if(error){failed=true;setError(error.message);}}else{if(page==="Expenses"||page==="Payments")payload.created_by=userId;const {error}=await supabase.from(cfg.table).insert(payload);if(error){failed=true;setError(error.message);}}setBusy(false);if(!failed){setEditing(null);await load();onChanged();}}
@@ -84,7 +93,8 @@ function InvoiceManager({company,customers,userId,onChanged}:{company:any;custom
     const response=await fetch(letterheadUrl);
     if(!response.ok)throw new Error(`PDF download failed (${response.status}).`);
     const data=new Uint8Array(await response.arrayBuffer());
-    const pdf=await (pdfjsLib as any).getDocument({data}).promise;
+    const pdfjsLib=await getPdfJs();
+    const pdf=await pdfjsLib.getDocument({data}).promise;
     const page=await pdf.getPage(1);
     const viewport=page.getViewport({scale:2});
     const canvas=document.createElement("canvas");
