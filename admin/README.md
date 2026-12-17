@@ -17,6 +17,7 @@ Separate Vite application for `admin.balusolutions.in`.
 - Build command: `npm run build`
 - Output directory: `dist`
 - Required build environment variables: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`
+- Path-based deployment filtering is disabled so commits to the configured production branch reliably trigger a build.
 
 The publishable key is intended for browser use. Never add a Supabase service-role or secret key to the Pages environment or browser bundle.
 
