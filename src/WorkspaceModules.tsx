@@ -2,15 +2,21 @@ import {lazy,Suspense,useEffect,useMemo,useState} from "react";
 import {supabase} from "./supabase";
 import {Plus,RefreshCw,Pencil,Trash2,Search,Printer,Palette,Upload,FileText} from "lucide-react";
 const EMITracker=lazy(()=>import("./EMITracker"));
-async function renderLetterheadPdf(url:string){
- const [pdfModule,workerModule]=await Promise.all([
+let pdfJsPromise:Promise<any>|null=null;
+async function getPdfJs(){
+ if(!pdfJsPromise)pdfJsPromise=Promise.all([
   import("pdfjs-dist/legacy/build/pdf.mjs"),
   import("pdfjs-dist/legacy/build/pdf.worker.mjs?url")
- ]);
- const pdfjsLib:any=pdfModule;
- const pdfWorkerUrl=(workerModule as any).default;
- pdfjsLib.GlobalWorkerOptions.workerSrc=pdfWorkerUrl;
- const task=(pdfjsLib as any).getDocument({url});
+ ]).then(([pdfModule,workerModule])=>{
+  const lib:any=pdfModule;
+  lib.GlobalWorkerOptions.workerSrc=(workerModule as any).default;
+  return lib;
+ });
+ return pdfJsPromise;
+}
+async function renderLetterheadPdf(url:string){
+ const pdfjsLib=await getPdfJs();
+ const task=pdfjsLib.getDocument({url});
  const pdf=await task.promise;
  const page=await pdf.getPage(1);
  const viewport=page.getViewport({scale:1.6});
@@ -87,7 +93,8 @@ function InvoiceManager({company,customers,userId,onChanged}:{company:any;custom
     const response=await fetch(letterheadUrl);
     if(!response.ok)throw new Error(`PDF download failed (${response.status}).`);
     const data=new Uint8Array(await response.arrayBuffer());
-    const pdf=await (pdfjsLib as any).getDocument({data}).promise;
+    const pdfjsLib=await getPdfJs();
+    const pdf=await pdfjsLib.getDocument({data}).promise;
     const page=await pdf.getPage(1);
     const viewport=page.getViewport({scale:2});
     const canvas=document.createElement("canvas");
