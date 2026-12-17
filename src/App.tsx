@@ -3,7 +3,7 @@ import type { FormEvent } from "react";
 import {
   LayoutDashboard, Route, Users, Truck, FileText, Wallet, Receipt, MapPin,
   UserRound, Activity, Settings, Bell, LogOut, Plus, Search, Menu, X,
-  CircleDollarSign, AlertCircle, Building2, ChevronDown, RefreshCw
+  CircleDollarSign, AlertCircle, Building2, ChevronDown, RefreshCw, CalendarDays, AlertTriangle, ShieldCheck, Clock3, CheckCircle2, Banknote, ClipboardList, FileWarning, ArrowUpRight
 } from "lucide-react";
 import { configProblem, configReady, supabase } from "./supabase";
 import type { Session } from "@supabase/supabase-js";
@@ -12,8 +12,8 @@ const WorkspaceModules = lazy(() => import("./WorkspaceModules"));
 type Page = "Dashboard" | "Trips" | "Customers" | "Vehicles" | "Invoices" | "Payments" | "Expenses" | "Drivers" | "EMI Tracker" | "Settings";
 type Company = { id: string; display_name: string; legal_name: string };
 type Customer = { id: string; name: string; phone: string | null; email: string | null; gstin: string | null; status: string };
-type Vehicle = { id: string; vehicle_number: string; vehicle_type: string | null; make_model: string | null; status: string };
-type Driver = { id: string; full_name: string; phone: string | null; status: string };
+type Vehicle = { id: string; vehicle_number: string; vehicle_type: string | null; make_model: string | null; status: string; insurance_expiry?: string|null; fitness_expiry?: string|null; permit_expiry?: string|null };
+type Driver = { id: string; full_name: string; phone: string | null; status: string; licence_expiry?: string|null };
 type Trip = {
   id: string; trip_date: string; customer_id: string | null; driver_id?: string | null; vehicle_id?: string | null; trip_name?: string | null; route_description: string;
   number_of_trips: number; rate_per_trip: number; additional_charges: number;
@@ -82,6 +82,11 @@ function App() {
   const [driverId,setDriverId]=useState("");
   const [vehicleId,setVehicleId]=useState("");
   const [trips,setTrips]=useState<Trip[]>([]);
+  const [emiAccounts,setEmiAccounts]=useState<any[]>([]);
+  const [emiPayments,setEmiPayments]=useState<any[]>([]);
+  const [monthlyPayments,setMonthlyPayments]=useState<any[]>([]);
+  const [monthlyExpenses,setMonthlyExpenses]=useState<any[]>([]);
+  const [dashboardRefreshing,setDashboardRefreshing]=useState(false);
   const [showTrip,setShowTrip]=useState(false);
   const [editingTrip,setEditingTrip]=useState<Trip|null>(null);
   const [tripDate,setTripDate]=useState(today());
@@ -120,11 +125,15 @@ function App() {
     if (companyError || !co) { setError(`Could not load company profile: ${companyError?.message || "Company record not found."}`); return; }
     setCompany(co as Company);
 
-    const [customerRes, vehicleRes, driverRes, tripRes] = await Promise.all([
+    const [customerRes, vehicleRes, driverRes, tripRes, emiAccountRes, emiPaymentRes, paymentRes, expenseRes] = await Promise.all([
       supabase.from("customers").select("id,name,phone,email,gstin,status").eq("company_id",co.id).order("name"),
-      supabase.from("vehicles").select("id,vehicle_number,vehicle_type,make_model,status").eq("company_id",co.id).order("vehicle_number"),
-      supabase.from("drivers").select("id,full_name,phone,status").eq("company_id",co.id).order("full_name"),
-      supabase.from("trips").select("id,trip_date,customer_id,driver_id,vehicle_id,trip_name,route_description,number_of_trips,rate_per_trip,additional_charges,deductions,total_amount,status,opening_kms,closing_kms,total_kms,start_time,end_time,fixed_trip_amount,rate_per_km,customers!trips_company_id_customer_id_fkey(name)").eq("company_id",co.id).order("trip_date",{ascending:false}).limit(500)
+      supabase.from("vehicles").select("id,vehicle_number,vehicle_type,make_model,status,insurance_expiry,fitness_expiry,permit_expiry").eq("company_id",co.id).order("vehicle_number"),
+      supabase.from("drivers").select("id,full_name,phone,status,licence_expiry").eq("company_id",co.id).order("full_name"),
+      supabase.from("trips").select("id,trip_date,customer_id,driver_id,vehicle_id,trip_name,route_description,number_of_trips,rate_per_trip,additional_charges,deductions,total_amount,status,opening_kms,closing_kms,total_kms,start_time,end_time,fixed_trip_amount,rate_per_km,customers!trips_company_id_customer_id_fkey(name)").eq("company_id",co.id).order("trip_date",{ascending:false}).limit(500),
+      supabase.from("emi_accounts").select("id,vehicle_id,lender_name,emi_amount,total_emis,status").eq("company_id",co.id).eq("status","active"),
+      supabase.from("emi_payments").select("id,emi_account_id,due_date,amount,paid_date,status").eq("company_id",co.id).order("due_date",{ascending:true}).limit(1000),
+      supabase.from("payments").select("id,payment_date,amount").eq("company_id",co.id).gte("payment_date",today().slice(0,7)+"-01").order("payment_date",{ascending:false}).limit(300),
+      supabase.from("expenses").select("id,expense_date,amount,category").eq("company_id",co.id).gte("expense_date",today().slice(0,7)+"-01").order("expense_date",{ascending:false}).limit(300)
     ]);
     if (customerRes.error) setError(`Customers: ${customerRes.error.message}`);
     else setCustomers((customerRes.data||[]) as Customer[]);
@@ -134,12 +143,38 @@ function App() {
     else setDrivers((driverRes.data||[]) as Driver[]);
     if (tripRes.error) setError(`Trips: ${tripRes.error.message}`);
     else setTrips((tripRes.data||[]) as unknown as Trip[]);
+    if (emiAccountRes.error) setError(`EMI accounts: ${emiAccountRes.error.message}`);
+    else setEmiAccounts(emiAccountRes.data||[]);
+    if (emiPaymentRes.error) setError(`EMI schedule: ${emiPaymentRes.error.message}`);
+    else setEmiPayments(emiPaymentRes.data||[]);
+    if (paymentRes.error) setError(`Payments: ${paymentRes.error.message}`);
+    else setMonthlyPayments(paymentRes.data||[]);
+    if (expenseRes.error) setError(`Expenses: ${expenseRes.error.message}`);
+    else setMonthlyExpenses(expenseRes.data||[]);
   },[session?.user?.id]);
 
   useEffect(()=>{ if(session) void loadWorkspace(); else {setCompany(null);setTrips([]);} },[session,loadWorkspace]);
 
   const currentMonthTrips = trips.filter(t=>t.trip_date.slice(0,7)===today().slice(0,7));
   const monthRevenue = currentMonthTrips.reduce((sum,t)=>sum+Number(t.total_amount||0),0);
+  const activeVehicles=vehicles.filter(v=>String(v.status||"active").toLowerCase()==="active").length;
+  const activeDrivers=drivers.filter(d=>String(d.status||"active").toLowerCase()==="active").length;
+  const todayDate=today();
+  const dateDiff=(date:string)=>Math.ceil((new Date(date+"T00:00:00").getTime()-new Date(todayDate+"T00:00:00").getTime())/86400000);
+  const documentItems=[
+    ...vehicles.flatMap(v=>[
+      {id:v.id+"-insurance",name:v.vehicle_number,kind:"Insurance",date:v.insurance_expiry},
+      {id:v.id+"-fitness",name:v.vehicle_number,kind:"Fitness certificate",date:v.fitness_expiry},
+      {id:v.id+"-permit",name:v.vehicle_number,kind:"Permit",date:v.permit_expiry}
+    ]),
+    ...drivers.map(d=>({id:d.id+"-licence",name:d.full_name,kind:"Driving licence",date:d.licence_expiry}))
+  ].filter(x=>!!x.date).map(x=>({...x,days:dateDiff(x.date as string)})).filter(x=>x.days<=30).sort((a,b)=>a.days-b.days);
+  const activeEmiIds=new Set(emiAccounts.map(a=>a.id));
+  const emiDueItems=emiPayments.filter(p=>activeEmiIds.has(p.emi_account_id)&&!p.paid_date&&p.due_date<=new Date(Date.now()+30*86400000).toLocaleDateString("en-CA")).map(p=>({...p,days:dateDiff(p.due_date),account:emiAccounts.find(a=>a.id===p.emi_account_id),vehicle:vehicles.find(v=>v.id===emiAccounts.find(a=>a.id===p.emi_account_id)?.vehicle_id)})).sort((a,b)=>a.days-b.days);
+  const overdueEmis=emiDueItems.filter(p=>p.days<0),upcomingEmis=emiDueItems.filter(p=>p.days>=0);
+  const pendingTrips=trips.filter(t=>["draft","submitted","pending"].includes(String(t.status||"").toLowerCase()));
+  const monthlyCollections=monthlyPayments.reduce((n,p)=>n+Number(p.amount||0),0);
+  const monthlyExpensesTotal=monthlyExpenses.reduce((n,p)=>n+Number(p.amount||0),0);
   const calculatedKms=Math.max(0,(Number(closingKms)||0)-(Number(openingKms)||0));
   const tripPreview = Math.max(0,Number(fixedAmount)||0)+(calculatedKms*Math.max(0,Number(ratePerKm)||0))+(Math.max(0,Number(charges)||0))-(Math.max(0,Number(deductions)||0));
 
@@ -210,13 +245,29 @@ function App() {
         {!company ? <section className="panel"><h3>Workspace not available</h3><p>FleetOS could not identify an active company membership for this account.</p><button className="secondary" onClick={()=>void loadWorkspace()}><RefreshCw size={15}/> Retry</button></section> :
         page==="Dashboard" ? <>
           <section className="workspace-hero"><div className="workspace-hero-copy"><span className="hero-kicker"><i/> YOUR FLEET, IN MOTION</span><h2>Good to see you back.</h2><p>Every trip, vehicle and customer — organised in one place. Let’s keep your operations moving.</p><div className="hero-pills"><span><Route size={14}/> Trip operations</span><span><Truck size={14}/> Fleet overview</span><span><Activity size={14}/> Live workspace</span></div></div><div className="hero-illustration" aria-hidden="true"><div className="hero-orbit orbit-one"/><div className="hero-orbit orbit-two"/><div className="hero-route"><svg viewBox="0 0 340 190" role="presentation"><path className="route-line" d="M28 145 C70 145 72 54 135 54 S205 145 260 112 S292 60 318 48"/><circle cx="28" cy="145" r="7"/><circle cx="135" cy="54" r="7"/><circle cx="260" cy="112" r="7"/><circle cx="318" cy="48" r="7"/></svg><div className="hero-truck"><Truck size={34}/></div><div className="hero-pin pin-a"><Route size={16}/></div><div className="hero-pin pin-b"><MapPin size={16}/></div></div><div className="hero-float-card"><span className="float-dot"/><div><b>Fleet status</b><small>Workspace ready</small></div><strong>●</strong></div></div></section>
-          <div className="stat-grid">
-            <Stat label="Trips this month" value={String(currentMonthTrips.length)} icon={<Route/>} note="From saved database records"/>
-            <Stat label="Trip revenue this month" value={money(monthRevenue)} icon={<CircleDollarSign/>} note="Saved trip totals"/>
-            <Stat label="Customers" value={String(customers.length)} icon={<Users/>} note="Active company records"/>
-            <Stat label="Vehicles" value={String(vehicles.length)} icon={<Truck/>} note="Company fleet records"/>
+          <div className="dashboard-toolbar"><div><span className="dashboard-eyebrow">WORKSPACE OVERVIEW</span><p>Live operational snapshot for {company?.display_name||company?.legal_name||"your company"}.</p></div><button className="secondary" disabled={dashboardRefreshing} onClick={async()=>{setDashboardRefreshing(true);await loadWorkspace();setDashboardRefreshing(false);}}><RefreshCw size={15} className={dashboardRefreshing?"spin-icon":""}/> Refresh overview</button></div>
+          <div className="stat-grid dashboard-stat-grid">
+            <Stat label="Trips this month" value={String(currentMonthTrips.length)} icon={<Route/>} note={pendingTrips.length+" awaiting action"}/>
+            <Stat label="Trip revenue this month" value={money(monthRevenue)} icon={<CircleDollarSign/>} note="Based on saved trip totals"/>
+            <Stat label="Active fleet" value={String(activeVehicles)} icon={<Truck/>} note={vehicles.length+" vehicles registered"}/>
+            <Stat label="Active drivers" value={String(activeDrivers)} icon={<Users/>} note={customers.length+" customers registered"}/>
           </div>
-          <section className="panel"><div className="panel-head"><div><h3>Recent trips</h3><p>Latest saved trip entries for your workspace</p></div><button className="secondary" onClick={()=>setPage("Trips")}>View trips</button></div><TripTable trips={trips.slice(0,8)} drivers={drivers} vehicles={vehicles}/></section>
+          <div className="dashboard-finance-grid">
+            <button className="dashboard-finance-card collection-card" onClick={()=>setPage("Payments")}><span className="finance-icon"><Banknote size={19}/></span><span><small>Payments collected this month</small><strong>{money(monthlyCollections)}</strong><em>Open payment register <ArrowUpRight size={13}/></em></span></button>
+            <button className="dashboard-finance-card expense-card" onClick={()=>setPage("Expenses")}><span className="finance-icon"><Receipt size={19}/></span><span><small>Expenses this month</small><strong>{money(monthlyExpensesTotal)}</strong><em>Open expense register <ArrowUpRightIcon/></em></span></button>
+            <button className="dashboard-finance-card pending-card" onClick={()=>setPage("Trips")}><span className="finance-icon"><ClipboardList size={19}/></span><span><small>Trips awaiting approval</small><strong>{pendingTrips.length}</strong><em>Review trip entries <ArrowUpRightIcon/></em></span></button>
+          </div>
+          <div className="dashboard-tracker-grid">
+            <section className="panel dashboard-tracker-panel"><div className="panel-head"><div><div className="section-icon-title"><ShieldCheck size={18}/><h3>Vehicle & driver document tracker</h3></div><p>Documents expiring within the next 30 days or already expired</p></div><button className="secondary" onClick={()=>setPage("Vehicles")}>Manage fleet</button></div>
+              <div className="tracker-summary"><span className="summary-danger"><b>{documentItems.filter(x=>x.days<0).length}</b> Expired</span><span className="summary-warning"><b>{documentItems.filter(x=>x.days>=0).length}</b> Due soon</span><span className="summary-neutral"><b>{vehicles.length*3+drivers.length}</b> Document fields</span></div>
+              <div className="tracker-list">{documentItems.length?documentItems.slice(0,7).map(item=><div className="tracker-row" key={item.id}><span className="tracker-symbol"><FileWarning size={16}/></span><span className="tracker-main"><b>{item.name}</b><small>{item.kind}</small></span><span className={"tracker-date "+(item.days<0?"is-overdue":item.days<=7?"is-due":"")}>{item.days<0?Math.abs(item.days)+" days overdue":item.days===0?"Due today":item.days+" days left"}<small>{new Date((item.date as string)+"T00:00:00").toLocaleDateString("en-IN")}</small></span></div>):<div className="tracker-empty"><CheckCircle2 size={19}/> No document expiries in the next 30 days. Add expiry dates in Vehicles and Drivers to track them here.</div>}</div>
+            </section>
+            <section className="panel dashboard-tracker-panel"><div className="panel-head"><div><div className="section-icon-title"><CalendarDays size={18}/><h3>Vehicle EMI tracker</h3></div><p>Upcoming and overdue instalments for active vehicle loans</p></div><button className="secondary" onClick={()=>setPage("EMI Tracker")}>Open EMI tracker</button></div>
+              <div className="tracker-summary"><span className="summary-danger"><b>{overdueEmis.length}</b> Overdue</span><span className="summary-warning"><b>{upcomingEmis.length}</b> Upcoming</span><span className="summary-neutral"><b>{emiAccounts.length}</b> Active loans</span></div>
+              <div className="tracker-list">{emiDueItems.length?emiDueItems.slice(0,7).map(item=><div className="tracker-row" key={item.id}><span className="tracker-symbol emi-symbol"><CalendarDays size={16}/></span><span className="tracker-main"><b>{item.vehicle?.vehicle_number||"Vehicle"}</b><small>{item.account?.lender_name||"Vehicle loan"} · {money(item.amount)}</small></span><span className={"tracker-date "+(item.days<0?"is-overdue":item.days<=7?"is-due":"")}>{item.days<0?Math.abs(item.days)+" days overdue":item.days===0?"Due today":item.days+" days left"}<small>{new Date(item.due_date+"T00:00:00").toLocaleDateString("en-IN")}</small></span></div>):<div className="tracker-empty"><CheckCircle2 size={19}/> No unpaid instalments due in the next 30 days.</div>}</div>
+            </section>
+          </div>
+          <section className="panel dashboard-trips-panel"><div className="panel-head"><div><div className="section-icon-title"><Route size={18}/><h3>Recent trips</h3></div><p>Latest saved trip entries and approval status</p></div><button className="secondary" onClick={()=>setPage("Trips")}>View all trips</button></div><TripTable trips={trips.slice(0,8)} drivers={drivers} vehicles={vehicles}/></section>
         </> : page==="Trips" ? <section className="panel"><div className="panel-head"><div><h3>Trip register</h3><p>Saved to Supabase · Kilometre-based trip billing</p></div><button className="secondary" onClick={()=>void loadWorkspace()}><RefreshCw size={15}/> Refresh</button></div><div className="search"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search route or customer"/></div><TripTable trips={filteredTrips} drivers={drivers} vehicles={vehicles} onEdit={editTrip} onDelete={deleteTrip} onApprove={approveTrip}/></section>
         : page==="Settings" ? <section className="panel settings-panel"><h3>Workspace settings</h3><p><b>Company:</b> {companyName}</p><p><b>Signed in as:</b> {userEmail}</p><p><b>Supabase:</b> {configReady?"Connected":"Configuration incomplete"}</p><p className="muted">Company data is loaded using your authenticated company membership. Database access remains governed by your Supabase row-level security policies.</p><button className="secondary" onClick={signOut}><LogOut size={16}/> Sign out</button></section>
         : <Suspense fallback={<section className="module-skeleton"><div className="skeleton-line"/><div className="skeleton-grid"><i/><i/><i/></div><div className="skeleton-panel"/></section>}><WorkspaceModules page={page} company={company} userId={session.user.id} customers={customers} vehicles={vehicles} trips={trips} onChanged={()=>void loadWorkspace()}/></Suspense>}
