@@ -38,17 +38,21 @@
             <path d="M-46 -14 H4" stroke="#35dc91" stroke-width="3" stroke-linecap="round"/>
             <text x="-22" y="7" text-anchor="middle" font-family="Arial" font-weight="900" font-size="12" fill="#f5faf6">FLEETOS</text>
             <path d="M-66 24 H74" stroke="#07110c" stroke-width="4"/>
-            <g class="truck-wheel" transform="translate(-43 25)">
-              <circle r="14" fill="#050907" stroke="#e6f4eb" stroke-width="4"/>
-              <circle r="5" fill="#35dc91"/>
-              <path d="M0 -10 V10 M-10 0 H10" stroke="#bdebd1" stroke-width="1.5"/>
-              <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".65s" repeatCount="indefinite" additive="sum"/>
+            <g transform="translate(-43 25)">
+              <g class="truck-wheel">
+                <circle r="14" fill="#050907" stroke="#e6f4eb" stroke-width="4"/>
+                <circle r="5" fill="#35dc91"/>
+                <path d="M0 -10 V10 M-10 0 H10" stroke="#bdebd1" stroke-width="1.5"/>
+                <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".65s" repeatCount="indefinite"/>
+              </g>
             </g>
-            <g class="truck-wheel" transform="translate(48 25)">
-              <circle r="14" fill="#050907" stroke="#e6f4eb" stroke-width="4"/>
-              <circle r="5" fill="#35dc91"/>
-              <path d="M0 -10 V10 M-10 0 H10" stroke="#bdebd1" stroke-width="1.5"/>
-              <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".65s" repeatCount="indefinite" additive="sum"/>
+            <g transform="translate(48 25)">
+              <g class="truck-wheel">
+                <circle r="14" fill="#050907" stroke="#e6f4eb" stroke-width="4"/>
+                <circle r="5" fill="#35dc91"/>
+                <path d="M0 -10 V10 M-10 0 H10" stroke="#bdebd1" stroke-width="1.5"/>
+                <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".65s" repeatCount="indefinite"/>
+              </g>
             </g>
           </g>
         </g>
