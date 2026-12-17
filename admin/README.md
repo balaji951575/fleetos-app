@@ -44,3 +44,6 @@ Verify that exactly one intended account was updated. The user must sign out and
 - Subscription register with plan and billing periods.
 - Audit-log view.
 - Payment ledger is intentionally marked as not connected until a verified Razorpay payment/webhook ledger is added. Plan prices are not represented as collected cash.
+
+
+Preview deployment trigger refresh: 2026-12-17T23:00:24.654Z
