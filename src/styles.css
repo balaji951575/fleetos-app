@@ -106,3 +106,56 @@
 @media(max-width:900px){.workspace-hero{grid-template-columns:1fr minmax(220px,.8fr);padding:25px 24px}.hero-pills span{font-size:9px}}
 @media(max-width:700px){.workspace-content{padding:22px 16px 42px}.workspace-hero{grid-template-columns:1fr;min-height:0;padding:24px 22px;margin-bottom:18px;border-radius:18px}.workspace-hero-copy{max-width:none}.workspace-hero h2{font-size:25px}.workspace-hero p{font-size:12px}.hero-illustration{min-height:145px;margin-top:6px}.hero-route{height:150px;max-width:300px}.hero-orbit{max-width:90%}.hero-float-card{right:0;bottom:0}.stat-grid{gap:10px}.stat-card{min-height:124px;padding:16px}.stat-card>strong{font-size:22px;margin:17px 0 7px}.page-head{gap:12px;align-items:flex-start}.skeleton-grid{gap:8px}.skeleton-grid i{height:85px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+/* Full fleet operations dashboard */
+.dashboard-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:2px 0 17px}
+.dashboard-eyebrow{font-size:10px;font-weight:800;letter-spacing:1.5px;color:#14815e}
+.dashboard-toolbar p{font-size:12px;color:#87959d;margin:5px 0 0}
+.dashboard-stat-grid{margin-bottom:15px}
+.dashboard-finance-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:0 0 19px}
+.dashboard-finance-card{min-width:0;display:flex;align-items:center;gap:13px;padding:17px 18px;text-align:left;border:1px solid #e5eee9;border-radius:15px;background:linear-gradient(135deg,#fff,#f6fbf8);color:#183849;cursor:pointer;transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.dashboard-finance-card:hover{transform:translateY(-3px);box-shadow:0 12px 26px rgba(22,83,61,.08);border-color:#cfe8da}
+.finance-icon{flex:0 0 42px;width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:#e6f6ed;color:#16855f}
+.expense-card .finance-icon{background:#fff2e5;color:#bb741f}.pending-card .finance-icon{background:#eaf2ff;color:#4e79b7}
+.dashboard-finance-card>span:last-child{min-width:0}
+.dashboard-finance-card small,.dashboard-finance-card strong,.dashboard-finance-card em{display:block}
+.dashboard-finance-card small{font-size:10px;color:#83929a;font-weight:600}
+.dashboard-finance-card strong{font-size:20px;letter-spacing:-.5px;margin:5px 0 4px;color:#173a40}
+.dashboard-finance-card em{display:flex;align-items:center;gap:4px;font-size:10px;font-style:normal;font-weight:700;color:#16855f}
+.dashboard-tracker-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:17px;align-items:stretch}
+.dashboard-tracker-panel{min-width:0;margin:0;padding:20px 20px 15px}
+.dashboard-tracker-panel .panel-head{align-items:flex-start;gap:10px;margin-bottom:15px}
+.dashboard-tracker-panel .panel-head p{font-size:11px;line-height:1.5;margin-top:5px}
+.section-icon-title{display:flex;align-items:center;gap:9px;color:#16855f}
+.section-icon-title h3{color:#183849}
+.tracker-summary{display:flex;gap:7px;flex-wrap:wrap;padding:10px 0 12px;border-top:1px solid #eff3f1;border-bottom:1px solid #eff3f1}
+.tracker-summary span{display:inline-flex;align-items:center;gap:5px;border-radius:30px;padding:5px 9px;font-size:9px;font-weight:700}
+.tracker-summary b{font-size:11px}
+.summary-danger{background:#fff0ef;color:#b94c46}.summary-warning{background:#fff6e8;color:#a66a1e}.summary-neutral{background:#eff5f2;color:#537267}
+.tracker-list{min-height:120px}
+.tracker-row{display:flex;align-items:center;gap:10px;padding:11px 1px;border-bottom:1px solid #f0f3f1}
+.tracker-row:last-child{border-bottom:0}
+.tracker-symbol{flex:0 0 31px;width:31px;height:31px;display:grid;place-items:center;border-radius:10px;background:#fff1ee;color:#c56a54}
+.emi-symbol{background:#eef4ff;color:#557dc1}
+.tracker-main{flex:1;min-width:0}
+.tracker-main b,.tracker-main small,.tracker-date small{display:block}
+.tracker-main b{font-size:11px;color:#29414c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tracker-main small{font-size:10px;color:#87949b;margin-top:3px}
+.tracker-date{flex:0 0 auto;text-align:right;font-size:10px;font-weight:800;color:#4e7b68}
+.tracker-date small{font-size:9px;font-weight:500;color:#96a2a7;margin-top:3px}
+.tracker-date.is-overdue{color:#c44e48}.tracker-date.is-due{color:#b77a27}
+.tracker-empty{display:flex;align-items:center;gap:9px;min-height:115px;padding:17px 8px;color:#7a9087;font-size:11px;line-height:1.6}
+.tracker-empty svg{flex:0 0 auto;color:#25966d}
+.dashboard-invoice-strip{display:flex;align-items:center;gap:14px;padding:15px 18px;margin:0 0 17px;border:1px solid #e5ece8;border-radius:14px;background:linear-gradient(100deg,#f8fbff,#f6fbf8);cursor:pointer;transition:transform .2s ease,border-color .2s ease}
+.dashboard-invoice-strip:hover{transform:translateY(-2px);border-color:#cfe4d9}
+.invoice-strip-icon{width:39px;height:39px;flex:0 0 39px;display:grid;place-items:center;border-radius:12px;background:#e9f0ff;color:#577db7}
+.invoice-strip-copy{flex:1;min-width:0}
+.invoice-strip-copy b,.invoice-strip-copy small{display:block}
+.invoice-strip-copy b{font-size:12px;color:#29404b}.invoice-strip-copy small{font-size:10px;color:#87949b;margin-top:4px}
+.dashboard-invoice-strip>strong{font-size:17px;color:#173f3b;white-space:nowrap}
+.invoice-strip-link{display:flex;align-items:center;gap:4px;font-size:10px;font-weight:700;color:#16855f;white-space:nowrap}
+.dashboard-trips-panel{margin-bottom:22px}
+.spin-icon{animation:spin .8s linear infinite}
+@media(max-width:1000px){.dashboard-finance-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-tracker-grid{grid-template-columns:1fr}}
+@media(max-width:650px){.dashboard-toolbar{align-items:flex-start;flex-direction:column}.dashboard-toolbar>button{width:100%}.dashboard-finance-grid{grid-template-columns:1fr;gap:9px}.dashboard-finance-card{padding:14px}.dashboard-tracker-panel{padding:16px 14px}.dashboard-tracker-panel .panel-head{flex-direction:column}.dashboard-invoice-strip{gap:9px;padding:12px}.dashboard-invoice-strip>strong{font-size:13px}.invoice-strip-link{font-size:9px}.invoice-strip-copy small{line-height:1.45}.dashboard-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
