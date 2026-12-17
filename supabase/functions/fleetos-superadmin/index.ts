@@ -1,7 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 
 const cors = {
-  "Access-Control-Allow-Origin": Deno.env.get("ADMIN_ALLOWED_ORIGIN") || "https://admin.balusolutions.in",
+  "Access-Control-Allow-Origin": Deno.env.get("ADMIN_ALLOWED_ORIGIN") || "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
@@ -38,16 +38,16 @@ Deno.serve(async (req) => {
     const action = typeof body.action === "string" ? body.action : "";
 
     if (action === "overview") {
-      const [companies, activeCompanies, vehicles, drivers, trips, members, subs] = await Promise.all([
+      const [companies, activeCompanies, vehicles, drivers, trips, authUsers, subs] = await Promise.all([
         admin.from("companies").select("id", { count: "exact", head: true }),
         admin.from("companies").select("id", { count: "exact", head: true }).eq("status", "active"),
         admin.from("vehicles").select("id", { count: "exact", head: true }),
         admin.from("drivers").select("id", { count: "exact", head: true }),
         admin.from("trips").select("id", { count: "exact", head: true }),
-        admin.from("company_members").select("user_id", { count: "exact", head: true }),
+        admin.auth.admin.listUsers({page:1,perPage:1}),
         admin.from("subscriptions").select("status,billing_cycle,plan:plans(monthly_price_paise,annual_price_paise)")
       ]);
-      const errors = [companies,activeCompanies,vehicles,drivers,trips,members,subs].filter(x => x.error);
+      const errors = [companies,activeCompanies,vehicles,drivers,trips,authUsers,subs].filter(x => x.error);
       if (errors.length) throw new Error("Unable to read one or more platform summary tables");
       const statuses = new Map<string,number>();
       let active = 0, trial = 0, mrr = 0;
@@ -81,7 +81,7 @@ Deno.serve(async (req) => {
       });
       return json({
         workspaces:companies.count||0,active_workspaces:activeCompanies.count||0,
-        users:members.count||0,vehicles:vehicles.count||0,drivers:drivers.count||0,trips:trips.count||0,
+        users:authUsers.data?.total??0,vehicles:vehicles.count||0,drivers:drivers.count||0,trips:trips.count||0,
         active_subscriptions:active,trial_subscriptions:trial,monthly_recurring_revenue_paise:Math.round(mrr),
         subscription_mix:Array.from(statuses,([status,count])=>({status,count})),recent_workspaces:recentWorkspaces
       });
