@@ -218,7 +218,7 @@ function App() {
       overtime_applicable:overtimeApplicable, overtime_hours:appliedOvertimeHours,
       driver_expenses:Number(driverExpenses)||0, driver_notes:driverNotes.trim()||null,
       trip_name:tripName.trim()||"Uncategorised", route_description:route.trim(), number_of_trips:1,
-      rate_per_trip:Number(ratePerKm), opening_kms:Number(openingKms), closing_kms:Number(closingKms),
+      opening_kms:Number(openingKms), closing_kms:Number(closingKms),
       total_kms:calculatedKms, start_time:startTime||null, end_time:endTime||null,
       fixed_trip_amount:Number(fixedAmount), rate_per_km:Number(ratePerKm), rate_per_trip:Math.max(0,Number(fixedAmount)||0)+(calculatedKms*Math.max(0,Number(ratePerKm)||0))+appliedOvertimeAmount, total_amount:tripPreview,
       additional_charges:Number(charges), deductions:Number(deductions), created_by:session.user.id, status:editingTrip?.status||"draft"
