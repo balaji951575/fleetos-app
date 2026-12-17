@@ -17,25 +17,38 @@
     <div class="road-stage" aria-label="Animated illustration of a FleetOS truck travelling along a route">
       <div class="road-skyline"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <div class="route-node node-start"><b>START</b><span></span></div><div class="route-node node-end"><b>DELIVERED</b><span></span></div>
-      <svg class="road-svg" viewBox="0 0 760 330" role="img" aria-label="Truck travelling along a curved road">
-        <defs><linearGradient id="roadGlow" x1="0" x2="1"><stop stop-color="#16a36d"/><stop offset="1" stop-color="#46e39d"/></linearGradient><filter id="truckGlow"><feGaussianBlur stdDeviation="8"/></filter></defs>
-        <path d="M-20 255 C130 255 145 120 300 142 S490 300 790 70" fill="none" stroke="#1b3929" stroke-width="58" stroke-linecap="round"/>
-        <path d="M-20 255 C130 255 145 120 300 142 S490 300 790 70" fill="none" stroke="#789083" stroke-width="2" stroke-dasharray="14 18" opacity=".55"/>
-        <path d="M-20 255 C130 255 145 120 300 142 S490 300 790 70" fill="none" stroke="url(#roadGlow)" stroke-width="3" stroke-dasharray="4 16" stroke-linecap="round" class="road-dashes"/>
+      <svg class="road-svg" viewBox="0 0 760 330" role="img" aria-label="FleetOS truck driving smoothly along the road">
+        <defs>
+          <linearGradient id="roadGlow" x1="0" x2="1"><stop stop-color="#16a36d"/><stop offset="1" stop-color="#46e39d"/></linearGradient>
+          <filter id="truckGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>
+        </defs>
+        <path id="fleet-route" d="M-50 238 C105 238 165 145 300 153 S525 226 810 92" fill="none" stroke="#1b3929" stroke-width="58" stroke-linecap="round"/>
+        <path d="M-50 238 C105 238 165 145 300 153 S525 226 810 92" fill="none" stroke="#789083" stroke-width="2" stroke-dasharray="14 18" opacity=".42"/>
+        <path d="M-50 238 C105 238 165 145 300 153 S525 226 810 92" fill="none" stroke="url(#roadGlow)" stroke-width="3" stroke-dasharray="4 16" stroke-linecap="round" class="road-dashes"/>
         <g class="moving-truck">
-          <animateMotion dur="12s" repeatCount="indefinite" rotate="auto" calcMode="paced"
-            path="M -20 255 C130 255 145 120 300 142 S490 300 790 70"/>
-          <g transform="translate(-83.5 -49)">
-            <ellipse cx="375" cy="218" rx="82" ry="27" fill="#28d98d" opacity=".22" filter="url(#truckGlow)"/>
-            <g transform="translate(306 145)">
-              <path d="M0 22Q0 12 12 12h85v68H0z" fill="#f5faf6" stroke="#25d287" stroke-width="3"/>
-              <path d="M97 33h42l28 29v18H97z" fill="#23c982" stroke="#eaf8ef" stroke-width="3"/>
-              <path d="M109 41h25l18 19h-43z" fill="#07110c"/>
-              <rect x="14" y="25" width="67" height="37" rx="4" fill="#0a1710"/>
-              <path d="M23 34h48" stroke="#35dc91" stroke-width="3" stroke-linecap="round"/>
-              <text x="47" y="54" text-anchor="middle" font-family="Arial" font-weight="900" font-size="12" fill="#f5faf6">FLEETOS</text>
-              <g class="truck-wheel"><circle cx="35" cy="83" r="15" fill="#050907" stroke="#dcebe1" stroke-width="4"/><circle cx="35" cy="83" r="6" fill="#35dc91"/><path d="M35 72v22M24 83h22" stroke="#bdebd1" stroke-width="1.5"/><animateTransform attributeName="transform" type="rotate" from="0 35 83" to="360 35 83" dur=".65s" repeatCount="indefinite"/></g>
-              <g class="truck-wheel"><circle cx="133" cy="83" r="15" fill="#050907" stroke="#dcebe1" stroke-width="4"/><circle cx="133" cy="83" r="6" fill="#35dc91"/><path d="M133 72v22M122 83h22" stroke="#bdebd1" stroke-width="1.5"/><animateTransform attributeName="transform" type="rotate" from="0 133 83" to="360 133 83" dur=".65s" repeatCount="indefinite"/></g>
+          <animateMotion dur="13s" repeatCount="indefinite" rotate="auto" calcMode="paced">
+            <mpath href="#fleet-route"/>
+          </animateMotion>
+          <ellipse cx="0" cy="33" rx="76" ry="15" fill="#28d98d" opacity=".18" filter="url(#truckGlow)"/>
+          <g class="truck-body">
+            <path d="M-68 -28 Q-68 -34 -60 -34 H25 V24 H-68 Z" fill="#f5faf6" stroke="#25d287" stroke-width="3"/>
+            <path d="M25 -18 H52 Q58 -18 63 -12 L76 4 V24 H25 Z" fill="#23c982" stroke="#eaf8ef" stroke-width="3"/>
+            <path d="M39 -10 H51 L65 5 H39 Z" fill="#07110c"/>
+            <rect x="-55" y="-23" width="67" height="39" rx="4" fill="#0a1710"/>
+            <path d="M-46 -14 H4" stroke="#35dc91" stroke-width="3" stroke-linecap="round"/>
+            <text x="-22" y="7" text-anchor="middle" font-family="Arial" font-weight="900" font-size="12" fill="#f5faf6">FLEETOS</text>
+            <path d="M-66 24 H74" stroke="#07110c" stroke-width="4"/>
+            <g class="truck-wheel" transform="translate(-43 25)">
+              <circle r="14" fill="#050907" stroke="#e6f4eb" stroke-width="4"/>
+              <circle r="5" fill="#35dc91"/>
+              <path d="M0 -10 V10 M-10 0 H10" stroke="#bdebd1" stroke-width="1.5"/>
+              <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".65s" repeatCount="indefinite" additive="sum"/>
+            </g>
+            <g class="truck-wheel" transform="translate(48 25)">
+              <circle r="14" fill="#050907" stroke="#e6f4eb" stroke-width="4"/>
+              <circle r="5" fill="#35dc91"/>
+              <path d="M0 -10 V10 M-10 0 H10" stroke="#bdebd1" stroke-width="1.5"/>
+              <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".65s" repeatCount="indefinite" additive="sum"/>
             </g>
           </g>
         </g>
