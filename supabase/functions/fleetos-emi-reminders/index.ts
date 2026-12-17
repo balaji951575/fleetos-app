@@ -4,7 +4,7 @@ const supabaseUrl = Deno.env.get("SUPABASE_URL");
 const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 const resendApiKey = Deno.env.get("RESEND_API_KEY");
 // Reuse the existing cron secret already used by FleetOS's scheduled alert jobs.
-const cronSecret = Deno.env.get("VEHICLE_ALERT_CRON_SECRET");
+const cronSecret = Deno.env.get("VEHICLE_ALERT_CRON_SECRET")?.trim();
 const FROM_EMAIL = "FleetOS Alerts <notifications@alerts.balusolutions.in>";
 const DAY_MS = 86_400_000;
 
@@ -37,7 +37,7 @@ function esc(value: unknown): string {
 
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
-  if (!cronSecret || req.headers.get("x-cron-secret") !== cronSecret) {
+  if (!cronSecret || req.headers.get("x-cron-secret")?.trim() !== cronSecret) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
   if (!resendApiKey) return Response.json({ error: "Resend API key is missing" }, { status: 500 });
