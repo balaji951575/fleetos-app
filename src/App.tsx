@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import {
-  LayoutDashboard, Route, Users, Truck, FileText, Wallet, Receipt,
+  LayoutDashboard, Route, Users, Truck, FileText, Wallet, Receipt, MapPin,
   UserRound, Activity, Settings, Bell, LogOut, Plus, Search, Menu, X,
   CircleDollarSign, AlertCircle, Building2, ChevronDown, RefreshCw
 } from "lucide-react";
 import { configProblem, configReady, supabase } from "./supabase";
 import type { Session } from "@supabase/supabase-js";
-import WorkspaceModules from "./WorkspaceModules";
+const WorkspaceModules = lazy(() => import("./WorkspaceModules"));
 
 type Page = "Dashboard" | "Trips" | "Customers" | "Vehicles" | "Invoices" | "Payments" | "Expenses" | "Drivers" | "EMI Tracker" | "Settings";
 type Company = { id: string; display_name: string; legal_name: string };
@@ -204,11 +204,12 @@ function App() {
     {mobileOpen&&<button className="scrim" onClick={()=>setMobileOpen(false)} aria-label="Close menu"/>}
     <main className="main-area">
       <header className="topbar"><button className="mobile-menu" onClick={()=>setMobileOpen(true)}><Menu/></button><div className="crumb">Workspace <span>/</span> {page}</div><div className="top-actions"><Bell size={19}/><div className="avatar">{userEmail.slice(0,1).toUpperCase()}</div></div></header>
-      <div className="content">
+      <div className="content workspace-content">
         <div className="page-head"><div><div className="eyebrow">COMPANY WORKSPACE</div><h1>{page}</h1><p>{companyName}</p></div>{page==="Trips"&&<button className="primary" onClick={()=>{setEditingTrip(null);setTripDate(today());setCustomerId("");setDriverId("");setVehicleId("");setTripName("");setRoute("");setOpeningKms("0");setClosingKms("0");setStartTime("");setEndTime("");setFixedAmount("0");setRatePerKm("0");setCharges("0");setDeductions("0");setError("");setShowTrip(true)}}><Plus size={17}/> Add trip</button>}</div>
         {error&&<div className="alert error"><AlertCircle size={17}/><span>{error}</span></div>}
         {!company ? <section className="panel"><h3>Workspace not available</h3><p>FleetOS could not identify an active company membership for this account.</p><button className="secondary" onClick={()=>void loadWorkspace()}><RefreshCw size={15}/> Retry</button></section> :
         page==="Dashboard" ? <>
+          <section className="workspace-hero"><div className="workspace-hero-copy"><span className="hero-kicker"><i/> YOUR FLEET, IN MOTION</span><h2>Good to see you back.</h2><p>Every trip, vehicle and customer — organised in one place. Let’s keep your operations moving.</p><div className="hero-pills"><span><Route size={14}/> Trip operations</span><span><Truck size={14}/> Fleet overview</span><span><Activity size={14}/> Live workspace</span></div></div><div className="hero-illustration" aria-hidden="true"><div className="hero-orbit orbit-one"/><div className="hero-orbit orbit-two"/><div className="hero-route"><svg viewBox="0 0 340 190" role="presentation"><path className="route-line" d="M28 145 C70 145 72 54 135 54 S205 145 260 112 S292 60 318 48"/><circle cx="28" cy="145" r="7"/><circle cx="135" cy="54" r="7"/><circle cx="260" cy="112" r="7"/><circle cx="318" cy="48" r="7"/></svg><div className="hero-truck"><Truck size={34}/></div><div className="hero-pin pin-a"><Route size={16}/></div><div className="hero-pin pin-b"><MapPin size={16}/></div></div><div className="hero-float-card"><span className="float-dot"/><div><b>Fleet status</b><small>Workspace ready</small></div><strong>●</strong></div></div></section>
           <div className="stat-grid">
             <Stat label="Trips this month" value={String(currentMonthTrips.length)} icon={<Route/>} note="From saved database records"/>
             <Stat label="Trip revenue this month" value={money(monthRevenue)} icon={<CircleDollarSign/>} note="Saved trip totals"/>
@@ -218,7 +219,7 @@ function App() {
           <section className="panel"><div className="panel-head"><div><h3>Recent trips</h3><p>Latest saved trip entries for your workspace</p></div><button className="secondary" onClick={()=>setPage("Trips")}>View trips</button></div><TripTable trips={trips.slice(0,8)} drivers={drivers} vehicles={vehicles}/></section>
         </> : page==="Trips" ? <section className="panel"><div className="panel-head"><div><h3>Trip register</h3><p>Saved to Supabase · Kilometre-based trip billing</p></div><button className="secondary" onClick={()=>void loadWorkspace()}><RefreshCw size={15}/> Refresh</button></div><div className="search"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search route or customer"/></div><TripTable trips={filteredTrips} drivers={drivers} vehicles={vehicles} onEdit={editTrip} onDelete={deleteTrip} onApprove={approveTrip}/></section>
         : page==="Settings" ? <section className="panel settings-panel"><h3>Workspace settings</h3><p><b>Company:</b> {companyName}</p><p><b>Signed in as:</b> {userEmail}</p><p><b>Supabase:</b> {configReady?"Connected":"Configuration incomplete"}</p><p className="muted">Company data is loaded using your authenticated company membership. Database access remains governed by your Supabase row-level security policies.</p><button className="secondary" onClick={signOut}><LogOut size={16}/> Sign out</button></section>
-        : <WorkspaceModules page={page} company={company} userId={session.user.id} customers={customers} vehicles={vehicles} trips={trips} onChanged={()=>void loadWorkspace()}/>}
+        : <Suspense fallback={<section className="module-skeleton"><div className="skeleton-line"/><div className="skeleton-grid"><i/><i/><i/></div><div className="skeleton-panel"/></section>}><WorkspaceModules page={page} company={company} userId={session.user.id} customers={customers} vehicles={vehicles} trips={trips} onChanged={()=>void loadWorkspace()}/></Suspense>}
       </div>
     </main>
     {showTrip&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget&&!saving)setShowTrip(false)}}><section className="modal"><button className="close" onClick={()=>!saving&&setShowTrip(false)}><X/></button><div className="eyebrow">TRIP MANAGEMENT</div><h2>{editingTrip?"Edit trip":"Add new trip"}</h2><form onSubmit={addTrip}>
