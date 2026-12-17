@@ -176,7 +176,10 @@ function App() {
   const overdueEmis=emiDueItems.filter(p=>p.days<0),upcomingEmis=emiDueItems.filter(p=>p.days>=0);
   const pendingTrips=trips.filter(t=>["draft","submitted","pending"].includes(String(t.status||"").toLowerCase()));
   const monthlyCollections=monthlyPayments.reduce((n,p)=>n+Number(p.amount||0),0);
-  const monthlyExpensesTotal=monthlyExpenses.reduce((n,p)=>n+Number(p.amount||0),0);\n  const outstandingInvoices=dashboardInvoices.filter(i=>!["paid","cancelled","void"].includes(String(i.status||"").toLowerCase()));\n  const outstandingInvoiceValue=outstandingInvoices.reduce((n,i)=>n+Number(i.total_amount||0),0);\n  const trackedDocumentCount=vehicles.filter(v=>v.insurance_expiry||v.fitness_expiry||v.permit_expiry).length+drivers.filter(d=>d.licence_expiry).length;
+  const monthlyExpensesTotal=monthlyExpenses.reduce((n,p)=>n+Number(p.amount||0),0);
+  const outstandingInvoices=dashboardInvoices.filter(i=>!["paid","cancelled","void"].includes(String(i.status||"").toLowerCase()));
+  const outstandingInvoiceValue=outstandingInvoices.reduce((n,i)=>n+Number(i.total_amount||0),0);
+  const trackedDocumentCount=vehicles.filter(v=>v.insurance_expiry||v.fitness_expiry||v.permit_expiry).length+drivers.filter(d=>d.licence_expiry).length;
   const calculatedKms=Math.max(0,(Number(closingKms)||0)-(Number(openingKms)||0));
   const tripPreview = Math.max(0,Number(fixedAmount)||0)+(calculatedKms*Math.max(0,Number(ratePerKm)||0))+(Math.max(0,Number(charges)||0))-(Math.max(0,Number(deductions)||0));
 
