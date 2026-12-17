@@ -42,6 +42,7 @@ Deno.serve(async (req: Request) => {
   }
   if (!resendApiKey) return Response.json({ error: "Resend API key is missing" }, { status: 500 });
 
+  const dryRun = new URL(req.url).searchParams.get("dry_run") === "true";
   const today = indiaToday();
   const latestUpcomingDate = addDays(today, 7);
   const { data: settings, error: settingsError } = await supabase
@@ -57,6 +58,7 @@ Deno.serve(async (req: Request) => {
 
   let sent = 0;
   let skipped = 0;
+  let wouldSend = 0;
   const errors: string[] = [];
 
   for (const setting of settings ?? []) {
@@ -113,6 +115,8 @@ Deno.serve(async (req: Request) => {
 
       if (logCheckError) { errors.push(`${payment.id}: reminder history lookup failed`); continue; }
       if (prior) { skipped++; continue; }
+
+      if (dryRun) { wouldSend++; continue; }
 
       const vehicleNumber = vehicleMap.get(account.vehicle_id)?.vehicle_number || "Vehicle";
       const status = days < 0 ? `Overdue by ${Math.abs(days)} day(s)`
@@ -174,5 +178,5 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  return Response.json({ success: errors.length === 0, date: today, sent, skipped, errors });
+  return Response.json({ success: errors.length === 0, dry_run: dryRun, date: today, sent, would_send: wouldSend, skipped, errors });
 });
