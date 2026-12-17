@@ -256,8 +256,8 @@ function App() {
           <div className="stat-grid dashboard-stat-grid">
             <Stat label="Trips this month" value={String(currentMonthTrips.length)} icon={<Route/>} note={pendingTrips.length+" awaiting action"} onClick={()=>setPage("Trips")}/>
             <Stat label="Trip revenue this month" value={money(monthRevenue)} icon={<CircleDollarSign/>} note="Based on saved trip totals" onClick={()=>setPage("Trips")}/>
-            <Stat label="Active fleet" value={String(activeVehicles)} icon={<Truck/>} note={vehicles.length+" vehicles registered" onClick={()=>setPage("Vehicles")}/>
-            <Stat label="Active drivers" value={String(activeDrivers)} icon={<Users/>} note={drivers.length+" drivers registered" onClick={()=>setPage("Drivers")}/>
+            <Stat label="Active fleet" value={String(activeVehicles)} icon={<Truck/>} note={vehicles.length+" vehicles registered"} onClick={()=>setPage("Vehicles")}/>
+            <Stat label="Active drivers" value={String(activeDrivers)} icon={<Users/>} note={drivers.length+" drivers registered"} onClick={()=>setPage("Drivers")}/>
           </div>
           <div className="dashboard-finance-grid">
             <button className="dashboard-finance-card collection-card" onClick={()=>setPage("Payments")}><span className="finance-icon"><Banknote size={19}/></span><span><small>Payments collected this month</small><strong>{money(monthlyCollections)}</strong><em>Open payment register <ArrowUpRight size={13}/></em></span></button>
