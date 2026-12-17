@@ -155,6 +155,8 @@ function App() {
     else setMonthlyPayments(paymentRes.data||[]);
     if (expenseRes.error) setError(`Expenses: ${expenseRes.error.message}`);
     else setMonthlyExpenses(expenseRes.data||[]);
+    if (invoiceRes.error) setError(`Invoices: ${invoiceRes.error.message}`);
+    else setDashboardInvoices(invoiceRes.data||[]);
   },[session?.user?.id]);
 
   useEffect(()=>{ if(session) void loadWorkspace(); else {setCompany(null);setTrips([]);} },[session,loadWorkspace]);
