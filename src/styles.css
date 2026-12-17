@@ -198,3 +198,51 @@
 .profile-inline-actions .link-button{margin:0}
 .profile-verified{display:inline-flex;align-items:center;gap:7px;margin-top:10px;color:#17845d;font-size:11px;font-weight:800}
 @media(max-width:700px){.profile-modal{padding:24px 18px}.profile-section .primary{width:100%}.profile-inline-actions{align-items:stretch}.profile-inline-actions .primary{flex:1}.top-actions{gap:10px}}
+
+
+/* Keep workspace add/edit form actions visible while long forms scroll. */
+.modal:not(.profile-modal) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  max-height: calc(100dvh - 32px);
+  padding-bottom: 0;
+}
+.modal:not(.profile-modal) > h2 {
+  flex: 0 0 auto;
+}
+.modal:not(.profile-modal) > .form-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: calc(100dvh - 260px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 8px 18px 2px;
+  margin: 12px 0 0;
+  scrollbar-gutter: stable;
+}
+.modal:not(.profile-modal) > .modal-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  flex: 0 0 auto;
+  margin: 0 -30px;
+  padding: 16px 30px 22px;
+  background: #fff;
+  border-top: 1px solid #e9efec;
+  box-shadow: 0 -8px 18px rgba(20, 43, 57, .045);
+}
+@media (max-width: 700px) {
+  .modal-backdrop { padding: 10px; }
+  .modal:not(.profile-modal) {
+    max-height: calc(100dvh - 20px);
+    padding: 24px 18px 0;
+  }
+  .modal:not(.profile-modal) > .form-grid {
+    max-height: calc(100dvh - 230px);
+  }
+  .modal:not(.profile-modal) > .modal-actions {
+    margin: 0 -18px;
+    padding: 14px 18px calc(16px + env(safe-area-inset-bottom));
+  }
+}
