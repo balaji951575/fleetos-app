@@ -13,8 +13,9 @@ type Page = "Dashboard" | "Trips" | "Customers" | "Vehicles" | "Invoices" | "Pay
 type Company = { id: string; display_name: string; legal_name: string };
 type Customer = { id: string; name: string; phone: string | null; email: string | null; gstin: string | null; status: string };
 type Vehicle = { id: string; vehicle_number: string; vehicle_type: string | null; make_model: string | null; status: string };
+type Driver = { id: string; full_name: string; phone: string | null; status: string };
 type Trip = {
-  id: string; trip_date: string; customer_id: string | null; trip_name?: string | null; route_description: string;
+  id: string; trip_date: string; customer_id: string | null; driver_id?: string | null; vehicle_id?: string | null; trip_name?: string | null; route_description: string;
   number_of_trips: number; rate_per_trip: number; additional_charges: number;
   deductions: number; total_amount: number; status: string;
   opening_kms?: number | null; closing_kms?: number | null; total_kms?: number | null;
@@ -77,6 +78,9 @@ function App() {
   const [company,setCompany]=useState<Company|null>(null);
   const [customers,setCustomers]=useState<Customer[]>([]);
   const [vehicles,setVehicles]=useState<Vehicle[]>([]);
+  const [drivers,setDrivers]=useState<Driver[]>([]);
+  const [driverId,setDriverId]=useState("");
+  const [vehicleId,setVehicleId]=useState("");
   const [trips,setTrips]=useState<Trip[]>([]);
   const [showTrip,setShowTrip]=useState(false);
   const [editingTrip,setEditingTrip]=useState<Trip|null>(null);
@@ -116,15 +120,18 @@ function App() {
     if (companyError || !co) { setError(`Could not load company profile: ${companyError?.message || "Company record not found."}`); return; }
     setCompany(co as Company);
 
-    const [customerRes, vehicleRes, tripRes] = await Promise.all([
+    const [customerRes, vehicleRes, driverRes, tripRes] = await Promise.all([
       supabase.from("customers").select("id,name,phone,email,gstin,status").eq("company_id",co.id).order("name"),
       supabase.from("vehicles").select("id,vehicle_number,vehicle_type,make_model,status").eq("company_id",co.id).order("vehicle_number"),
-      supabase.from("trips").select("id,trip_date,customer_id,trip_name,route_description,number_of_trips,rate_per_trip,additional_charges,deductions,total_amount,status,opening_kms,closing_kms,total_kms,start_time,end_time,fixed_trip_amount,rate_per_km,customers!trips_company_id_customer_id_fkey(name)").eq("company_id",co.id).order("trip_date",{ascending:false}).limit(500)
+      supabase.from("drivers").select("id,full_name,phone,status").eq("company_id",co.id).order("full_name"),
+      supabase.from("trips").select("id,trip_date,customer_id,driver_id,vehicle_id,trip_name,route_description,number_of_trips,rate_per_trip,additional_charges,deductions,total_amount,status,opening_kms,closing_kms,total_kms,start_time,end_time,fixed_trip_amount,rate_per_km,customers!trips_company_id_customer_id_fkey(name)").eq("company_id",co.id).order("trip_date",{ascending:false}).limit(500)
     ]);
     if (customerRes.error) setError(`Customers: ${customerRes.error.message}`);
     else setCustomers((customerRes.data||[]) as Customer[]);
     if (vehicleRes.error) setError(`Vehicles: ${vehicleRes.error.message}`);
     else setVehicles((vehicleRes.data||[]) as Vehicle[]);
+    if (driverRes.error) setError(`Drivers: ${driverRes.error.message}`);
+    else setDrivers((driverRes.data||[]) as Driver[]);
     if (tripRes.error) setError(`Trips: ${tripRes.error.message}`);
     else setTrips((tripRes.data||[]) as unknown as Trip[]);
   },[session?.user?.id]);
@@ -144,6 +151,7 @@ function App() {
     setSaving(true);setError("");
     const payload = {
       company_id:company.id, trip_date:tripDate, customer_id:customerId||null,
+      driver_id:driverId||null, vehicle_id:vehicleId||null,
       trip_name:tripName.trim()||"Uncategorised", route_description:route.trim(), number_of_trips:1,
       rate_per_trip:Number(ratePerKm), opening_kms:Number(openingKms), closing_kms:Number(closingKms),
       total_kms:calculatedKms, start_time:startTime||null, end_time:endTime||null,
@@ -155,14 +163,14 @@ function App() {
       : await supabase.from("trips").insert(payload);
     setSaving(false);
     if(result.error){setError(`Trip was not ${editingTrip?"updated":"saved"}: ${result.error.message}`);return;}
-    setShowTrip(false);setEditingTrip(null);setTripDate(today());setCustomerId("");setTripName("");setRoute("");setOpeningKms("0");setClosingKms("0");setStartTime("");setEndTime("");setFixedAmount("0");setRatePerKm("0");setCharges("0");setDeductions("0");
+    setShowTrip(false);setEditingTrip(null);setTripDate(today());setCustomerId("");setDriverId("");setVehicleId("");setTripName("");setRoute("");setOpeningKms("0");setClosingKms("0");setStartTime("");setEndTime("");setFixedAmount("0");setRatePerKm("0");setCharges("0");setDeductions("0");
     setToast(editingTrip?"Trip updated successfully.":"Trip saved successfully to your company database.");
     window.setTimeout(()=>setToast(""),4500);
     await loadWorkspace();
   }
 
   function editTrip(t:Trip){
-    setEditingTrip(t);setTripDate(t.trip_date);setCustomerId(t.customer_id||"");setTripName(t.trip_name||"");setRoute(t.route_description);setOpeningKms(String(t.opening_kms??0));setClosingKms(String(t.closing_kms??t.total_kms??0));setStartTime(t.start_time||"");setEndTime(t.end_time||"");setFixedAmount(String(t.fixed_trip_amount??t.total_amount??0));setRatePerKm(String(t.rate_per_km??t.rate_per_trip??0));setCharges(String(t.additional_charges||0));setDeductions(String(t.deductions||0));setError("");setShowTrip(true);
+    setEditingTrip(t);setTripDate(t.trip_date);setCustomerId(t.customer_id||"");setDriverId(t.driver_id||"");setVehicleId(t.vehicle_id||"");setTripName(t.trip_name||"");setRoute(t.route_description);setOpeningKms(String(t.opening_kms??0));setClosingKms(String(t.closing_kms??t.total_kms??0));setStartTime(t.start_time||"");setEndTime(t.end_time||"");setFixedAmount(String(t.fixed_trip_amount??t.total_amount??0));setRatePerKm(String(t.rate_per_km??t.rate_per_trip??0));setCharges(String(t.additional_charges||0));setDeductions(String(t.deductions||0));setError("");setShowTrip(true);
   }
   async function approveTrip(t:Trip){
     if(!supabase||!company)return;
@@ -197,7 +205,7 @@ function App() {
     <main className="main-area">
       <header className="topbar"><button className="mobile-menu" onClick={()=>setMobileOpen(true)}><Menu/></button><div className="crumb">Workspace <span>/</span> {page}</div><div className="top-actions"><Bell size={19}/><div className="avatar">{userEmail.slice(0,1).toUpperCase()}</div></div></header>
       <div className="content">
-        <div className="page-head"><div><div className="eyebrow">COMPANY WORKSPACE</div><h1>{page}</h1><p>{companyName}</p></div>{page==="Trips"&&<button className="primary" onClick={()=>{setEditingTrip(null);setTripDate(today());setCustomerId("");setTripName("");setRoute("");setOpeningKms("0");setClosingKms("0");setStartTime("");setEndTime("");setFixedAmount("0");setRatePerKm("0");setCharges("0");setDeductions("0");setError("");setShowTrip(true)}}><Plus size={17}/> Add trip</button>}</div>
+        <div className="page-head"><div><div className="eyebrow">COMPANY WORKSPACE</div><h1>{page}</h1><p>{companyName}</p></div>{page==="Trips"&&<button className="primary" onClick={()=>{setEditingTrip(null);setTripDate(today());setCustomerId("");setDriverId("");setVehicleId("");setTripName("");setRoute("");setOpeningKms("0");setClosingKms("0");setStartTime("");setEndTime("");setFixedAmount("0");setRatePerKm("0");setCharges("0");setDeductions("0");setError("");setShowTrip(true)}}><Plus size={17}/> Add trip</button>}</div>
         {error&&<div className="alert error"><AlertCircle size={17}/><span>{error}</span></div>}
         {!company ? <section className="panel"><h3>Workspace not available</h3><p>FleetOS could not identify an active company membership for this account.</p><button className="secondary" onClick={()=>void loadWorkspace()}><RefreshCw size={15}/> Retry</button></section> :
         page==="Dashboard" ? <>
@@ -207,8 +215,8 @@ function App() {
             <Stat label="Customers" value={String(customers.length)} icon={<Users/>} note="Active company records"/>
             <Stat label="Vehicles" value={String(vehicles.length)} icon={<Truck/>} note="Company fleet records"/>
           </div>
-          <section className="panel"><div className="panel-head"><div><h3>Recent trips</h3><p>Latest saved trip entries for your workspace</p></div><button className="secondary" onClick={()=>setPage("Trips")}>View trips</button></div><TripTable trips={trips.slice(0,8)}/></section>
-        </> : page==="Trips" ? <section className="panel"><div className="panel-head"><div><h3>Trip register</h3><p>Saved to Supabase · Kilometre-based trip billing</p></div><button className="secondary" onClick={()=>void loadWorkspace()}><RefreshCw size={15}/> Refresh</button></div><div className="search"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search route or customer"/></div><TripTable trips={filteredTrips} onEdit={editTrip} onDelete={deleteTrip} onApprove={approveTrip}/></section>
+          <section className="panel"><div className="panel-head"><div><h3>Recent trips</h3><p>Latest saved trip entries for your workspace</p></div><button className="secondary" onClick={()=>setPage("Trips")}>View trips</button></div><TripTable trips={trips.slice(0,8)} drivers={drivers} vehicles={vehicles}/></section>
+        </> : page==="Trips" ? <section className="panel"><div className="panel-head"><div><h3>Trip register</h3><p>Saved to Supabase · Kilometre-based trip billing</p></div><button className="secondary" onClick={()=>void loadWorkspace()}><RefreshCw size={15}/> Refresh</button></div><div className="search"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search route or customer"/></div><TripTable trips={filteredTrips} drivers={drivers} vehicles={vehicles} onEdit={editTrip} onDelete={deleteTrip} onApprove={approveTrip}/></section>
         : page==="Settings" ? <section className="panel settings-panel"><h3>Workspace settings</h3><p><b>Company:</b> {companyName}</p><p><b>Signed in as:</b> {userEmail}</p><p><b>Supabase:</b> {configReady?"Connected":"Configuration incomplete"}</p><p className="muted">Company data is loaded using your authenticated company membership. Database access remains governed by your Supabase row-level security policies.</p><button className="secondary" onClick={signOut}><LogOut size={16}/> Sign out</button></section>
         : <WorkspaceModules page={page} company={company} userId={session.user.id} customers={customers} vehicles={vehicles} trips={trips} onChanged={()=>void loadWorkspace()}/>}
       </div>
@@ -216,6 +224,7 @@ function App() {
     {showTrip&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget&&!saving)setShowTrip(false)}}><section className="modal"><button className="close" onClick={()=>!saving&&setShowTrip(false)}><X/></button><div className="eyebrow">TRIP MANAGEMENT</div><h2>{editingTrip?"Edit trip":"Add new trip"}</h2><form onSubmit={addTrip}>
       <label>Trip date *</label><input type="date" required value={tripDate} onChange={e=>setTripDate(e.target.value)}/>
       <label>Customer (optional)</label><select value={customerId} onChange={e=>setCustomerId(e.target.value)}><option value="">Select customer</option>{customers.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
+      <div className="form-row"><div><label>Driver (optional)</label><select value={driverId} onChange={e=>setDriverId(e.target.value)}><option value="">Select driver</option>{drivers.filter(d=>d.status==="active").map(d=><option key={d.id} value={d.id}>{d.full_name}{d.phone?` · ${d.phone}`:""}</option>)}</select>{drivers.filter(d=>d.status==="active").length===0&&<small className="muted">No active drivers found. Add or activate a driver in Drivers.</small>}</div><div><label>Vehicle (optional)</label><select value={vehicleId} onChange={e=>setVehicleId(e.target.value)}><option value="">Select vehicle</option>{vehicles.filter(v=>v.status==="active").map(v=><option key={v.id} value={v.id}>{v.vehicle_number}{v.make_model?` · ${v.make_model}`:""}</option>)}</select>{vehicles.filter(v=>v.status==="active").length===0&&<small className="muted">No active vehicles found. Add or activate a vehicle in Vehicles.</small>}</div></div>
       <label>Trip name / category *</label><input required value={tripName} onChange={e=>setTripName(e.target.value)} placeholder="e.g. Fixed Trips, Adhoc Trips"/>
       <label>Route description *</label><input required value={route} onChange={e=>setRoute(e.target.value)} placeholder="e.g. Bengaluru to Goa"/>
       <div className="form-row"><div><label>Opening KM *</label><input type="number" min="0" step="0.1" required value={openingKms} onChange={e=>setOpeningKms(e.target.value)}/></div><div><label>Closing KM *</label><input type="number" min="0" step="0.1" required value={closingKms} onChange={e=>setClosingKms(e.target.value)}/></div></div>
@@ -230,6 +239,6 @@ function App() {
   </div>;
 }
 function Stat({label,value,icon,note}:{label:string;value:string;icon:any;note:string}){return <section className="stat-card"><div className="stat-top"><span>{label}</span><i>{icon}</i></div><strong>{value}</strong><small>{note}</small></section>}
-function TripTable({trips,onEdit,onDelete,onApprove}:{trips:Trip[];onEdit?:(t:Trip)=>void;onDelete?:(t:Trip)=>void;onApprove?:(t:Trip)=>void}){return <div className="table-wrap"><table><thead><tr><th>DATE</th><th>TRIP NAME / CATEGORY</th><th>ROUTE DESCRIPTION</th><th>CUSTOMER</th><th>TOTAL KM</th><th>START / END</th><th>FIXED AMOUNT</th><th>RATE / KM</th><th>TOTAL</th><th>STATUS</th>{onEdit&&<th>ACTIONS</th>}</tr></thead><tbody>{trips.length===0?<tr><td colSpan={onEdit?11:10} className="empty">No trips recorded yet.</td></tr>:trips.map(t=><tr key={t.id}><td>{new Date(t.trip_date+"T00:00:00").toLocaleDateString("en-IN")}</td><td>{t.trip_name||"Uncategorised"}</td><td>{t.route_description}</td><td>{t.customers?.name||"—"}</td><td>{t.total_kms!=null?`${Number(t.total_kms).toLocaleString("en-IN")} KM`:Number(t.number_of_trips)}</td><td>{t.start_time||t.end_time?`${t.start_time||"—"} / ${t.end_time||"—"}`:"—"}</td><td>{t.fixed_trip_amount!=null?money(Number(t.fixed_trip_amount)):"—"}</td><td>{money(Number(t.rate_per_km??t.rate_per_trip))}</td><td><b>{money(Number(t.total_amount))}</b></td><td><span className="status">{t.status}</span></td>{onEdit&&<td>{(t.status==="draft"||t.status==="submitted")&&<button className="primary table-action" onClick={()=>onApprove?.(t)}>Approve</button>} <button className="secondary table-action" disabled={t.status==="invoiced"||t.status==="cancelled"} onClick={()=>onEdit(t)}>Edit</button> <button className="secondary table-action danger-action" disabled={t.status==="invoiced"} onClick={()=>onDelete?.(t)}>Delete</button></td>}</tr>)}</tbody></table></div>}
+function TripTable({trips,drivers=[],vehicles=[],onEdit,onDelete,onApprove}:{trips:Trip[];drivers?:Driver[];vehicles?:Vehicle[];onEdit?:(t:Trip)=>void;onDelete?:(t:Trip)=>void;onApprove?:(t:Trip)=>void}){return <div className="table-wrap"><table><thead><tr><th>DATE</th><th>TRIP NAME / CATEGORY</th><th>ROUTE DESCRIPTION</th><th>CUSTOMER</th><th>DRIVER</th><th>VEHICLE</th><th>TOTAL KM</th><th>START / END</th><th>FIXED AMOUNT</th><th>RATE / KM</th><th>TOTAL</th><th>STATUS</th>{onEdit&&<th>ACTIONS</th>}</tr></thead><tbody>{trips.length===0?<tr><td colSpan={onEdit?13:12} className="empty">No trips recorded yet.</td></tr>:trips.map(t=><tr key={t.id}><td>{new Date(t.trip_date+"T00:00:00").toLocaleDateString("en-IN")}</td><td>{t.trip_name||"Uncategorised"}</td><td>{t.route_description}</td><td>{t.customers?.name||"—"}</td><td>{drivers.find(d=>d.id===t.driver_id)?.full_name||"—"}</td><td>{vehicles.find(v=>v.id===t.vehicle_id)?.vehicle_number||"—"}</td><td>{t.total_kms!=null?`${Number(t.total_kms).toLocaleString("en-IN")} KM`:Number(t.number_of_trips)}</td><td>{t.start_time||t.end_time?`${t.start_time||"—"} / ${t.end_time||"—"}`:"—"}</td><td>{t.fixed_trip_amount!=null?money(Number(t.fixed_trip_amount)):"—"}</td><td>{money(Number(t.rate_per_km??t.rate_per_trip))}</td><td><b>{money(Number(t.total_amount))}</b></td><td><span className="status">{t.status}</span></td>{onEdit&&<td>{(t.status==="draft"||t.status==="submitted")&&<button className="primary table-action" onClick={()=>onApprove?.(t)}>Approve</button>} <button className="secondary table-action" disabled={t.status==="invoiced"||t.status==="cancelled"} onClick={()=>onEdit(t)}>Edit</button> <button className="secondary table-action danger-action" disabled={t.status==="invoiced"} onClick={()=>onDelete?.(t)}>Delete</button></td>}</tr>)}</tbody></table></div>}
 function SimpleTable({headers,rows,empty}:{headers:string[];rows:string[][];empty:string}){return <div className="table-wrap"><table><thead><tr>{headers.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{rows.length===0?<tr><td className="empty" colSpan={headers.length}>{empty}</td></tr>:rows.map((r,i)=><tr key={i}>{r.map((v,j)=><td key={j}>{v}</td>)}</tr>)}</tbody></table></div>}
 export default App;
