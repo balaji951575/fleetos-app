@@ -44,7 +44,7 @@ Deno.serve(async (req) => {
         admin.from("vehicles").select("id", { count: "exact", head: true }),
         admin.from("drivers").select("id", { count: "exact", head: true }),
         admin.from("trips").select("id", { count: "exact", head: true }),
-        admin.auth.admin.listUsers({page:1,perPage:1}),
+        admin.auth.admin.listUsers({page:1,perPage:1000}),
         admin.from("subscriptions").select("status,billing_cycle,plan:plans(monthly_price_paise,annual_price_paise)")
       ]);
       const errors = [companies,activeCompanies,vehicles,drivers,trips,authUsers,subs].filter(x => x.error);
