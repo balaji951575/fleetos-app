@@ -246,3 +246,32 @@
     padding: 14px 18px calc(16px + env(safe-area-inset-bottom));
   }
 }
+
+
+/* Trip editor: keep the action row visible while the longer form scrolls. */
+.modal:not(.profile-modal) > form {
+  display:flex;
+  flex:1 1 auto;
+  min-height:0;
+  flex-direction:column;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  padding:0 8px 0 0;
+}
+.modal:not(.profile-modal) > form > .modal-actions {
+  position:sticky;
+  bottom:0;
+  z-index:3;
+  flex:0 0 auto;
+  margin:18px -8px 0 -2px;
+  padding:14px 8px 18px 2px;
+  background:#fff;
+  border-top:1px solid #e9efec;
+}
+.overtime-control{display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:center}
+.overtime-control>small{grid-column:1/-1;color:#73838c;font-size:11px;line-height:1.5}
+@media(max-width:700px){
+  .modal:not(.profile-modal) > form{padding-right:2px}
+  .modal:not(.profile-modal) > form > .modal-actions{margin-right:-2px}
+  .overtime-control{grid-template-columns:1fr}
+}
