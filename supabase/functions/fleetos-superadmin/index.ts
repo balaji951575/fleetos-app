@@ -81,7 +81,7 @@ Deno.serve(async (req) => {
       });
       return json({
         workspaces:companies.count||0,active_workspaces:activeCompanies.count||0,
-        users:authUsers.data?.total??0,vehicles:vehicles.count||0,drivers:drivers.count||0,trips:trips.count||0,
+        users:authUsers.data?.users?.length??0,vehicles:vehicles.count||0,drivers:drivers.count||0,trips:trips.count||0,
         active_subscriptions:active,trial_subscriptions:trial,monthly_recurring_revenue_paise:Math.round(mrr),
         subscription_mix:Array.from(statuses,([status,count])=>({status,count})),recent_workspaces:recentWorkspaces
       });
