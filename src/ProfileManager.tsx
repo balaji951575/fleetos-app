@@ -115,12 +115,12 @@ export default function ProfileManager({ session, onClose, onSessionUpdated }: P
       <form className="profile-section" onSubmit={savePassword}>
         <h3><KeyRound size={16}/> Change password</h3>
         <label>New password<input type="password" minLength={8} autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} required /></label>
-        <label>Confirm new password<input type="password" minLength={8} autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} required disabled={!verified}/></label>
+        <label>Confirm new password<input type="password" minLength={8} autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} required/></label>
         <button className="primary" disabled={!otpSent || !otp.trim() || busy}>Update password with OTP</button>
       </form>
       <form className="profile-section" onSubmit={saveEmail}>
         <h3><Mail size={16}/> Update email address</h3>
-        <label>New email address<input type="email" value={newEmail} onChange={e => setNewEmail(e.target.value)} required disabled={!verified}/></label>
+        <label>New email address<input type="email" value={newEmail} onChange={e => setNewEmail(e.target.value)} required/></label>
         <button className="primary" disabled={busy}>Send email change confirmation</button>
         <p className="profile-help">The new address becomes active only after completing the confirmation sent by Supabase. Supabase sends a confirmation to the required email addresses before the new sign-in email becomes active.</p>
       </form>
