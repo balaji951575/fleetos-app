@@ -22,6 +22,7 @@ export default function ProfileManager({ session, onClose, onSessionUpdated }: P
   const [avatarBusy, setAvatarBusy] = useState(false);
 
   const initials = (fullName || email || "U").trim().slice(0, 1).toUpperCase();
+  const syncSession = async () => { const { data } = await supabase!.auth.getSession(); if (data.session) onSessionUpdated(data.session); };
   const beginOtp = async () => {
     if (!supabase) return;
     setBusy(true); setError(""); setMessage("");
@@ -41,7 +42,7 @@ export default function ProfileManager({ session, onClose, onSessionUpdated }: P
     });
     setBusy(false);
     if (updateError) { setError(updateError.message); return; }
-    if (data.user) setMessage("Profile name updated successfully.");
+    if (data.user) { await syncSession(); setMessage("Profile name updated successfully."); }
   };
 
   const savePassword = async (event: FormEvent) => {
@@ -87,7 +88,7 @@ export default function ProfileManager({ session, onClose, onSessionUpdated }: P
     setAvatarBusy(false);
     if (metadataError) { setError(metadataError.message); return; }
     setAvatarUrl(url);
-    if (data.user) setMessage("Profile photo updated.");
+    if (data.user) { await syncSession(); setMessage("Profile photo updated."); }
   };
 
   return <div className="modal-backdrop profile-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
