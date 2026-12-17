@@ -190,8 +190,10 @@ body{background-image:radial-gradient(ellipse at 8% 8%,rgba(25,185,112,.13),tran
 .road-skyline i{display:block;flex:1;border:1px solid #2a5039;border-bottom:0;background:linear-gradient(180deg,#152a1d,#0d1a12);height:42%;border-radius:5px 5px 0 0}.road-skyline i:nth-child(2n){height:75%}.road-skyline i:nth-child(3n){height:58%}
 .road-svg{position:absolute;inset:40px 0 0;width:100%;height:calc(100% - 40px);overflow:visible}
 .road-dashes{animation:roadDash 1.8s linear infinite}
-.moving-truck{transform-box:fill-box;transform-origin:center;will-change:transform}
-.moving-truck .truck-wheel{transform-box:view-box;transform-origin:center}
+.moving-truck{will-change:transform;transform-box:view-box}
+.truck-body{transform-box:fill-box;transform-origin:center}
+.truck-wheel{transform-box:fill-box;transform-origin:center}
+
 
 .route-node{position:absolute;z-index:2;display:flex;align-items:center;gap:8px;font-size:8px;letter-spacing:.13em;color:#c8d8ce;font-weight:800}.route-node span{width:8px;height:8px;border-radius:50%;background:#39dc91;box-shadow:0 0 0 5px #35dc9125}.node-start{left:25px;bottom:65px}.node-end{right:22px;top:47px}.node-end span{background:#f4fff8}
 .road-chip{position:absolute;z-index:3;display:flex;align-items:center;gap:9px;padding:10px 12px;border:1px solid #294434;border-radius:10px;background:rgba(10,22,14,.94);box-shadow:0 15px 35px #0005;animation:chipDrift 5s ease-in-out infinite}
@@ -251,7 +253,7 @@ body{background-image:radial-gradient(ellipse at 8% 8%,rgba(25,185,112,.13),tran
 .difference-grid p{font-size:10px;line-height:1.75;color:#a2b1a7}
 @keyframes roadDash{to{stroke-dashoffset:-80}}
 
-@keyframes wheelRoll{to{transform:rotate(360deg)}}
+}
 @keyframes chipDrift{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
 @keyframes barRise{to{transform:scaleY(1)}}
 @keyframes phoneFloat{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-10px) rotate(-1deg)}}
