@@ -1,12 +1,24 @@
 # FleetOS Super Admin
 
-Separate Vite application for `admin.balusolutions.in`. Vercel project root directory: `admin`.
+Separate Vite application for `admin.balusolutions.in`.
 
 ## Local development
 
 1. Copy `.env.example` to `.env.local`.
-2. Set the production FleetOS Supabase URL and publishable key.
+2. Set the FleetOS Supabase URL and publishable key.
 3. Run `npm install`, then `npm run dev`.
+
+## Cloudflare Pages deployment
+
+- Cloudflare Pages project: `fleetos-superadmin`
+- GitHub repository: `balaji951575/fleetos-app`
+- Production branch: `feat/superadmin-console-2026-12-18`
+- Root directory: `admin`
+- Build command: `npm run build`
+- Output directory: `dist`
+- Required build environment variables: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`
+
+The publishable key is intended for browser use. Never add a Supabase service-role or secret key to the Pages environment or browser bundle.
 
 ## Security model
 
@@ -21,15 +33,6 @@ Separate Vite application for `admin.balusolutions.in`. Vercel project root dire
 
 After the intended admin account exists in Supabase Auth, a project owner must grant the protected app-metadata claim using a trusted administrative process. Do not set it from the browser or let users edit it themselves.
 
-Example SQL for a project owner to run after replacing the email with the explicitly approved admin account:
-
-```sql
-update auth.users
-set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb)
-  || jsonb_build_object('fleetos_superadmin', true)
-where lower(email) = lower('APPROVED_ADMIN_EMAIL');
-```
-
 Verify that exactly one intended account was updated. The user must sign out and sign in again to refresh the JWT claim.
 
 ## Current scope
@@ -40,10 +43,3 @@ Verify that exactly one intended account was updated. The user must sign out and
 - Subscription register with plan and billing periods.
 - Audit-log view.
 - Payment ledger is intentionally marked as not connected until a verified Razorpay payment/webhook ledger is added. Plan prices are not represented as collected cash.
-
-## Deployment
-
-- Vercel project: `fleetos-superadmin`
-- Root directory: `admin`
-- Domain: `admin.balusolutions.in`
-- Required Vercel environment variables: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`.
