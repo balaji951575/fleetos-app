@@ -38,6 +38,9 @@ function esc(value: unknown): string {
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
   if (!cronSecret || req.headers.get("x-cron-secret")?.trim() !== cronSecret) {
+    if (new URL(req.url).searchParams.get("diag") === "1") {
+      return Response.json({ error: "Unauthorized", secret_configured: Boolean(cronSecret), header_present: Boolean(req.headers.get("x-cron-secret")), header_matches: Boolean(cronSecret && req.headers.get("x-cron-secret")?.trim() === cronSecret) }, { status: 401 });
+    }
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
   if (!resendApiKey) return Response.json({ error: "Resend API key is missing" }, { status: 500 });
