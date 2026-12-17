@@ -3,11 +3,13 @@ import {supabase} from "./supabase";
 import {Plus,RefreshCw,Pencil,Trash2,Search,Printer,Palette,Upload,FileText} from "lucide-react";
 const EMITracker=lazy(()=>import("./EMITracker"));
 async function renderLetterheadPdf(url:string){
- const [{default:pdfjsLib},{default:pdfWorkerUrl}]=await Promise.all([
+ const [pdfModule,workerModule]=await Promise.all([
   import("pdfjs-dist/legacy/build/pdf.mjs"),
   import("pdfjs-dist/legacy/build/pdf.worker.mjs?url")
  ]);
- (pdfjsLib as any).GlobalWorkerOptions.workerSrc=pdfWorkerUrl;
+ const pdfjsLib:any=pdfModule;
+ const pdfWorkerUrl=(workerModule as any).default;
+ pdfjsLib.GlobalWorkerOptions.workerSrc=pdfWorkerUrl;
  const task=(pdfjsLib as any).getDocument({url});
  const pdf=await task.promise;
  const page=await pdf.getPage(1);
