@@ -46,12 +46,11 @@ Deno.serve(async (req: Request) => {
     const email = String(setting.notification_email ?? "").trim();
     if (!companyId || !email) { skipped++; continue; }
 
-    const [companyResult, vehicleResult, driverResult] = await Promise.all([
+    const [companyResult, vehicleResult] = await Promise.all([
       supabase.from("companies").select("display_name,legal_name").eq("id", companyId).maybeSingle(),
       supabase.from("vehicles").select("id,company_id,vehicle_number,insurance_expiry,fitness_expiry,permit_expiry,puc_expiry,road_tax_expiry,national_permit_expiry").eq("company_id", companyId),
-      supabase.from("drivers").select("id,company_id,full_name,licence_expiry").eq("company_id", companyId),
     ]);
-    if (companyResult.error || vehicleResult.error || driverResult.error) {
+    if (companyResult.error || vehicleResult.error) {
       errors.push(`${companyId}: unable to load workspace alert records`);
       continue;
     }
@@ -66,9 +65,6 @@ Deno.serve(async (req: Request) => {
         ["Road tax",vehicle.road_tax_expiry],["National permit",vehicle.national_permit_expiry],
       ];
       for (const [label,expiry] of docs) if (expiry) records.push({id:vehicle.id,label,asset:vehicle.vehicle_number,expiry});
-    }
-    for (const driver of driverResult.data ?? []) {
-      if (driver.company_id === companyId && driver.licence_expiry) records.push({id:driver.id,label:"Driving licence",asset:driver.full_name,expiry:driver.licence_expiry});
     }
 
     for (const record of records) {
