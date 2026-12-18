@@ -275,3 +275,62 @@
   .modal:not(.profile-modal) > form > .modal-actions{margin-right:-2px}
   .overtime-control{grid-template-columns:1fr}
 }
+
+
+/* Robust modal sizing: reserve a real viewport-height layout for every workspace form. */
+.modal-backdrop {
+  overflow: auto;
+  align-items: center;
+  overscroll-behavior: contain;
+}
+.modal:not(.profile-modal) {
+  width: min(100%, 760px);
+  height: calc(100dvh - 32px);
+  max-height: calc(100dvh - 32px);
+  min-height: 320px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.modal:not(.profile-modal) > .eyebrow,
+.modal:not(.profile-modal) > h2 {
+  flex: 0 0 auto;
+}
+.modal:not(.profile-modal) > .form-grid {
+  flex: 1 1 0%;
+  height: 0;
+  min-height: 0;
+  max-height: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+.modal:not(.profile-modal) > .modal-actions {
+  flex: 0 0 auto;
+  position: relative;
+  bottom: auto;
+  margin-top: 0;
+}
+@media (max-width: 700px) {
+  .modal-backdrop {
+    align-items: flex-end;
+    padding: 8px;
+  }
+  .modal:not(.profile-modal) {
+    width: 100%;
+    height: calc(100dvh - 16px);
+    max-height: calc(100dvh - 16px);
+    min-height: 280px;
+    padding: 22px 18px 0;
+    border-radius: 16px 16px 10px 10px;
+  }
+  .modal:not(.profile-modal) > .form-grid {
+    height: 0;
+    max-height: none;
+  }
+  .modal:not(.profile-modal) > .modal-actions {
+    margin: 0 -18px;
+    padding: 14px 18px calc(16px + env(safe-area-inset-bottom));
+  }
+}
