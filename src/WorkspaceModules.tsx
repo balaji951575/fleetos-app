@@ -161,7 +161,7 @@ function InvoiceManager({company,customers,userId,onChanged}:{company:any;custom
   <section className="panel"><div className="panel-head"><div><h3>Customer invoices</h3><p>Only approved, unbilled trips are available for invoice creation</p></div><button className="primary" onClick={()=>{resetForm();setError("");setOpen(true);}}><Plus size={16}/> Create invoice from trips</button></div>
    <div className="table-wrap"><table><thead><tr><th>INVOICE NO.</th><th>TRIP NAME</th><th>CUSTOMER</th><th>INVOICE DATE</th><th>DUE DATE</th><th>TOTAL</th><th>PAID</th><th>BALANCE</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody>{invoices.map(i=><tr key={i.id}><td><b>{i.invoice_number}</b></td><td>{i.trip_name||"—"}</td><td>{i.customers?.name||"—"}</td><td>{i.invoice_date}</td><td>{i.due_date||"—"}</td><td><b>{money(i.total_amount)}</b></td><td>{money(i.paid_amount)}</td><td><b>{money(i.balance_amount)}</b></td><td><span className="status">{i.balance_amount<=0&&Number(i.total_amount)>0?"Paid":i.paid_amount>0?"Partially paid":String(i.status||"Issued")}</span></td><td><button className="secondary" disabled={!!template.letterhead_pdf_path&&!letterheadImage} onClick={async()=>{const {data:lines,error}=await supabase!.from("invoice_lines").select("description,quantity,unit_rate,line_total").eq("company_id",company.id).eq("invoice_id",i.id);if(error){setError(error.message);return;}printInvoice(i,template,lines||[],letterheadImage);}}><Printer size={14}/> Print / PDF</button></td></tr>)}{!invoices.length&&<tr><td colSpan={10} className="empty">No invoices created yet.</td></tr>}</tbody></table></div>
   </section>
-  {open&&<div className="modal-backdrop"><form className="modal" onSubmit={createInvoice}><button type="button" className="close" onClick={()=>setOpen(false)}>×</button><div className="eyebrow">TRIP-BASED BILLING</div><h2>Create invoice from trips</h2>
+  {open&&createPortal(<div className="modal-backdrop invoice-create-backdrop"><form className="modal invoice-create-modal" onSubmit={createInvoice}><button type="button" className="close" onClick={()=>setOpen(false)}>×</button><div className="eyebrow">TRIP-BASED BILLING</div><h2>Create invoice from trips</h2>
    <label>Customer<select required value={customerId} onChange={e=>{setCustomerId(e.target.value);setSelectedIds([]);setTripNameFilter("");}}><option value="">Select customer</option>{customers.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
    <div className="invoice-trip-picker">
     <b>Approved trips ready for invoicing</b>
@@ -178,7 +178,7 @@ function InvoiceManager({company,customers,userId,onChanged}:{company:any;custom
    <div className="total-preview"><span>Selected trips: {selectedTrips.length}<br/>Subtotal: {money(subtotal)}<br/>{gstType==="cgst_sgst"?<>CGST ({taxRate/2}%): {money(cgstAmount)}<br/>SGST ({taxRate/2}%): {money(sgstAmount)}<br/></>:<>IGST ({taxRate}%): {money(igstAmount)}<br/></>}Discount: {money(disc)}</span><b>Invoice total: {money(total)}</b></div>
    {error&&!error.startsWith("SUCCESS:")&&<div className="alert error">{error}</div>}
    <div className="modal-actions"><button type="button" className="secondary" disabled={busy} onClick={()=>setOpen(false)}>Cancel</button><button className="primary" disabled={busy||!selectedTrips.length}>{busy?"Creating invoice…":"Create invoice"}</button></div>
-  </form></div>}
+  </form></div>,document.body)}
  </div>;
 }
 
