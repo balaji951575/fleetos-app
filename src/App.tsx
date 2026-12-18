@@ -101,6 +101,11 @@ function App() {
   const [monthlyExpenses,setMonthlyExpenses]=useState<any[]>([]);
   const [dashboardInvoices,setDashboardInvoices]=useState<any[]>([]);
   const [dashboardRefreshing,setDashboardRefreshing]=useState(false);
+  const [notificationEmail,setNotificationEmail]=useState("");
+  const [vehicleEmailEnabled,setVehicleEmailEnabled]=useState(false);
+  const [emiEmailEnabled,setEmiEmailEnabled]=useState(false);
+  const [notificationBusy,setNotificationBusy]=useState(false);
+  const [notificationNotice,setNotificationNotice]=useState("");
   const [showTrip,setShowTrip]=useState(false);
   const [editingTrip,setEditingTrip]=useState<Trip|null>(null);
   const [tripDate,setTripDate]=useState(today());
@@ -142,6 +147,12 @@ function App() {
       .select("id, display_name, legal_name").eq("id",membership.company_id).maybeSingle();
     if (companyError || !co) { setError(`Could not load company profile: ${companyError?.message || "Company record not found."}`); return; }
     setCompany(co as Company);
+    const {data: notificationSettings,error: notificationSettingsError}=await supabase.from("company_emi_notification_settings").select("notification_email,email_enabled,vehicle_email_enabled").eq("company_id",co.id).maybeSingle();
+    if(notificationSettingsError){setError(`Notification settings: ${notificationSettingsError.message}`);}else{
+      setNotificationEmail(notificationSettings?.notification_email||session.user.email||"");
+      setEmiEmailEnabled(Boolean(notificationSettings?.email_enabled));
+      setVehicleEmailEnabled(Boolean(notificationSettings?.vehicle_email_enabled));
+    }
 
     const [customerRes, vehicleRes, driverRes, tripRes, emiAccountRes, emiPaymentRes, paymentRes, expenseRes, invoiceRes, invoicePaymentRes] = await Promise.all([
       supabase.from("customers").select("id,name,phone,email,gstin,status").eq("company_id",co.id).order("name"),
@@ -176,6 +187,17 @@ function App() {
   },[session?.user?.id]);
 
   useEffect(()=>{ if(session) void loadWorkspace(); else {setCompany(null);setTrips([]);} },[session,loadWorkspace]);
+
+  async function saveNotificationSettings(e:FormEvent){
+    e.preventDefault();
+    if(!supabase||!company)return;
+    const email=notificationEmail.trim();
+    if((vehicleEmailEnabled||emiEmailEnabled)&&!/^\\S+@\\S+\\.\\S+$/.test(email)){setNotificationNotice("Enter a valid notification email address.");return;}
+    setNotificationBusy(true);setNotificationNotice("");
+    const {error:saveError}=await supabase.from("company_emi_notification_settings").upsert({company_id:company.id,notification_email:email||null,email_enabled:emiEmailEnabled,vehicle_email_enabled:vehicleEmailEnabled},{onConflict:"company_id"});
+    setNotificationBusy(false);
+    setNotificationNotice(saveError?`Could not save settings: ${saveError.message}`:"Email notification settings saved for this workspace.");
+  }
 
   const currentMonthTrips = trips.filter(t=>t.trip_date.slice(0,7)===today().slice(0,7));
   const monthRevenue = currentMonthTrips.reduce((sum,t)=>sum+Number(t.total_amount||0),0);
@@ -301,7 +323,20 @@ function App() {
           <button type="button" className="dashboard-invoice-strip" onClick={()=>setPage("Invoices")}><span className="invoice-strip-icon"><FileText size={19}/></span><span className="invoice-strip-copy"><b>Invoice & receivables overview</b><small>{outstandingInvoices.length} outstanding invoices · Review customer billing and payment status</small></span><strong>{money(outstandingInvoiceValue)}</strong><span className="invoice-strip-link">Open invoices <ArrowUpRight size={14}/></span></button>
           <section className="panel dashboard-trips-panel"><div className="panel-head"><div><div className="section-icon-title"><Route size={18}/><h3>Recent trips</h3></div><p>Latest saved trip entries and approval status</p></div><button className="secondary" onClick={()=>setPage("Trips")}>View all trips</button></div><TripTable trips={trips.slice(0,8)} drivers={drivers} vehicles={vehicles} onRowClick={()=>setPage("Trips")}/></section>
         </> : page==="Trips" ? <section className="panel"><div className="panel-head"><div><h3>Trip register</h3><p>Saved to Supabase · Kilometre-based trip billing</p></div><button className="secondary" onClick={()=>void loadWorkspace()}><RefreshCw size={15}/> Refresh</button></div><div className="search"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search route or customer"/></div><TripTable trips={filteredTrips} drivers={drivers} vehicles={vehicles} onEdit={editTrip} onDelete={deleteTrip} onApprove={approveTrip}/></section>
-        : page==="Settings" ? <section className="panel settings-panel"><h3>Workspace settings</h3><p><b>Company:</b> {companyName}</p><p><b>Signed in as:</b> {userEmail}</p><p><b>Supabase:</b> {configReady?"Connected":"Configuration incomplete"}</p><p className="muted">Company data is loaded using your authenticated company membership. Database access remains governed by your Supabase row-level security policies.</p><button className="secondary" onClick={signOut}><LogOut size={16}/> Sign out</button></section>
+        : page==="Settings" ? <>
+          <section className="panel settings-panel"><h3>Workspace settings</h3><p><b>Company:</b> {companyName}</p><p><b>Signed in as:</b> {userEmail}</p><p><b>Supabase:</b> {configReady?"Connected":"Configuration incomplete"}</p><p className="muted">Company data is loaded using your authenticated company membership. Database access remains governed by your Supabase row-level security policies.</p></section>
+          <section className="panel notification-settings-panel"><div className="panel-head"><div><h3>Email notifications</h3><p>Choose where this workspace should receive automatic alerts.</p></div><span className="notification-icon"><Bell size={19}/></span></div>
+            <form onSubmit={saveNotificationSettings}>
+              <label className="notification-email-field">Notification email address<input type="email" value={notificationEmail} onChange={e=>setNotificationEmail(e.target.value)} placeholder="alerts@yourcompany.com"/></label>
+              <label className="notification-toggle"><span><b>Vehicle document alerts</b><small>Insurance, fitness, permit, PUC, road tax and national permit expiry reminders.</small></span><input type="checkbox" checked={vehicleEmailEnabled} onChange={e=>setVehicleEmailEnabled(e.target.checked)}/></label>
+              <label className="notification-toggle"><span><b>EMI payment reminders</b><small>Upcoming and overdue instalments for this workspace's active vehicle loans.</small></span><input type="checkbox" checked={emiEmailEnabled} onChange={e=>setEmiEmailEnabled(e.target.checked)}/></label>
+              <p className="muted notification-footnote">Alerts are sent only for this company workspace. Reminder schedules are managed by FleetOS.</p>
+              {notificationNotice&&<div className={`alert ${notificationNotice.startsWith("Email notification settings saved")?"success":"error"}`}>{notificationNotice}</div>}
+              <button className="primary" disabled={notificationBusy}>{notificationBusy?"Saving…":"Save notification settings"}</button>
+            </form>
+          </section>
+          <section className="panel settings-panel"><button className="secondary" onClick={signOut}><LogOut size={16}/> Sign out</button></section>
+        </>
         : <Suspense fallback={<section className="module-skeleton"><div className="skeleton-line"/><div className="skeleton-grid"><i/><i/><i/></div><div className="skeleton-panel"/></section>}><WorkspaceModules page={page} company={company} userId={session.user.id} customers={customers} vehicles={vehicles} trips={trips} onChanged={()=>void loadWorkspace()}/></Suspense>}
       </div>
     </main>
@@ -329,3 +364,7 @@ function Stat({label,value,icon,note,onClick}:{label:string;value:string;icon:an
 function TripTable({trips,drivers=[],vehicles=[],onEdit,onDelete,onApprove,onRowClick}:{trips:Trip[];drivers?:Driver[];vehicles?:Vehicle[];onEdit?:(t:Trip)=>void;onDelete?:(t:Trip)=>void;onApprove?:(t:Trip)=>void;onRowClick?:()=>void}){return <div className="table-wrap"><table><thead><tr><th>START / END DATE</th><th>TRIP NAME / CATEGORY</th><th>ROUTE DESCRIPTION</th><th>CUSTOMER</th><th>DRIVER</th><th>VEHICLE</th><th>TOTAL KM</th><th>START / END</th><th>OT</th><th>DRIVER EXPENSES</th><th>FIXED AMOUNT</th><th>RATE / KM</th><th>TOTAL</th><th>STATUS</th>{onEdit&&<th>ACTIONS</th>}</tr></thead><tbody>{trips.length===0?<tr><td colSpan={onEdit?15:14} className="empty">No trips recorded yet.</td></tr>:trips.map(t=><tr key={t.id} className={onRowClick?"dashboard-trip-row":""} onClick={onRowClick} onKeyDown={e=>{if(onRowClick&&(e.key==="Enter"||e.key===" ")){e.preventDefault();onRowClick();}}} tabIndex={onRowClick?0:undefined} role={onRowClick?"button":undefined}><td>{new Date(t.trip_date+"T00:00:00").toLocaleDateString("en-IN")}{t.end_date&&t.end_date!==t.trip_date?` – ${new Date(t.end_date+"T00:00:00").toLocaleDateString("en-IN")}`:""}</td><td>{t.trip_name||"Uncategorised"}</td><td>{t.route_description}</td><td>{t.customers?.name||"—"}</td><td>{drivers.find(d=>d.id===t.driver_id)?.full_name||"—"}</td><td>{vehicles.find(v=>v.id===t.vehicle_id)?.vehicle_number||"—"}</td><td>{t.total_kms!=null?`${Number(t.total_kms).toLocaleString("en-IN")} KM`:Number(t.number_of_trips)}</td><td>{t.start_time||t.end_time?`${t.start_time||"—"} / ${t.end_time||"—"}`:"—"}</td><td>{t.overtime_applicable?`${Number(t.overtime_hours||0)}h · ${money(Number(t.overtime_hours||0)*100)}`:"—"}</td><td title={t.driver_notes||undefined}>{Number(t.driver_expenses)>0?money(Number(t.driver_expenses)):"—"}</td><td>{t.fixed_trip_amount!=null?money(Number(t.fixed_trip_amount)):"—"}</td><td>{money(Number(t.rate_per_km??t.rate_per_trip))}</td><td><b>{money(Number(t.total_amount))}</b></td><td><span className="status">{t.status}</span></td>{onEdit&&<td>{(t.status==="draft"||t.status==="submitted")&&<button className="primary table-action" onClick={()=>onApprove?.(t)}>Approve</button>} <button className="secondary table-action" disabled={t.status==="invoiced"||t.status==="cancelled"} onClick={()=>onEdit(t)}>Edit</button> <button className="secondary table-action danger-action" disabled={t.status==="invoiced"} onClick={()=>onDelete?.(t)}>Delete</button></td>}</tr>)}</tbody></table></div>}
 function SimpleTable({headers,rows,empty}:{headers:string[];rows:string[][];empty:string}){return <div className="table-wrap"><table><thead><tr>{headers.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{rows.length===0?<tr><td className="empty" colSpan={headers.length}>{empty}</td></tr>:rows.map((r,i)=><tr key={i}>{r.map((v,j)=><td key={j}>{v}</td>)}</tr>)}</tbody></table></div>}
 export default App;
+
+
+/* Workspace email notification preferences */
+.notification-settings-panel{margin-top:16px}.notification-settings-panel .panel-head{align-items:center}.notification-icon{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:#e8f7ef;color:#16855f}.notification-email-field{display:flex;flex-direction:column;gap:8px;margin:14px 0 18px;font-size:12px;font-weight:700;color:#52636b}.notification-email-field input{width:100%;max-width:520px;padding:12px 13px;border:1px solid #dce5e0;border-radius:10px;font:inherit;color:#203b4a}.notification-toggle{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:16px 2px;border-top:1px solid #edf2ef;cursor:pointer}.notification-toggle span{display:flex;flex-direction:column;gap:5px}.notification-toggle b{font-size:13px;color:#29434b}.notification-toggle small{font-size:11px;color:#87959a;line-height:1.5}.notification-toggle input{width:19px;height:19px;accent-color:#15976a;flex:0 0 auto}.notification-footnote{font-size:11px;line-height:1.5;margin:12px 0 16px}
