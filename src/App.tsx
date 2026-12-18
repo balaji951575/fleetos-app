@@ -152,8 +152,8 @@ function App() {
       supabase.from("emi_payments").select("id,emi_account_id,due_date,amount,paid_date,status").eq("company_id",co.id).order("due_date",{ascending:true}).limit(1000),
       supabase.from("payments").select("id,payment_date,amount").eq("company_id",co.id).gte("payment_date",today().slice(0,7)+"-01").order("payment_date",{ascending:false}).limit(300),
       supabase.from("expenses").select("id,expense_date,amount,category").eq("company_id",co.id).gte("expense_date",today().slice(0,7)+"-01").order("expense_date",{ascending:false}).limit(300),
-      supabase.from("invoices").select("id,invoice_number,invoice_date,due_date,total_amount,status").eq("company_id",
-      supabase.from("payments").select("invoice_id,amount").eq("company_id",co.id).not("invoice_id","is",null),co.id).order("invoice_date",{ascending:false}).limit(500)
+      supabase.from("invoices").select("id,invoice_number,invoice_date,due_date,total_amount,status").eq("company_id",co.id).order("invoice_date",{ascending:false}).limit(500),
+      supabase.from("payments").select("invoice_id,amount").eq("company_id",co.id).not("invoice_id","is",null)
     ]);
     if (customerRes.error) setError(`Customers: ${customerRes.error.message}`);
     else setCustomers((customerRes.data||[]) as Customer[]);
