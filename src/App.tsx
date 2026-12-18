@@ -143,7 +143,7 @@ function App() {
     if (companyError || !co) { setError(`Could not load company profile: ${companyError?.message || "Company record not found."}`); return; }
     setCompany(co as Company);
 
-    const [customerRes, vehicleRes, driverRes, tripRes, emiAccountRes, emiPaymentRes, paymentRes, expenseRes, invoiceRes] = await Promise.all([
+    const [customerRes, vehicleRes, driverRes, tripRes, emiAccountRes, emiPaymentRes, paymentRes, expenseRes, invoiceRes, invoicePaymentRes] = await Promise.all([
       supabase.from("customers").select("id,name,phone,email,gstin,status").eq("company_id",co.id).order("name"),
       supabase.from("vehicles").select("id,vehicle_number,vehicle_type,make_model,status,insurance_expiry,fitness_expiry,permit_expiry").eq("company_id",co.id).order("vehicle_number"),
       supabase.from("drivers").select("id,full_name,phone,status,licence_expiry").eq("company_id",co.id).order("full_name"),
@@ -152,7 +152,8 @@ function App() {
       supabase.from("emi_payments").select("id,emi_account_id,due_date,amount,paid_date,status").eq("company_id",co.id).order("due_date",{ascending:true}).limit(1000),
       supabase.from("payments").select("id,payment_date,amount").eq("company_id",co.id).gte("payment_date",today().slice(0,7)+"-01").order("payment_date",{ascending:false}).limit(300),
       supabase.from("expenses").select("id,expense_date,amount,category").eq("company_id",co.id).gte("expense_date",today().slice(0,7)+"-01").order("expense_date",{ascending:false}).limit(300),
-      supabase.from("invoices").select("id,invoice_number,invoice_date,due_date,total_amount,status").eq("company_id",co.id).order("invoice_date",{ascending:false}).limit(500)
+      supabase.from("invoices").select("id,invoice_number,invoice_date,due_date,total_amount,status").eq("company_id",
+      supabase.from("payments").select("invoice_id,amount").eq("company_id",co.id).not("invoice_id","is",null),co.id).order("invoice_date",{ascending:false}).limit(500)
     ]);
     if (customerRes.error) setError(`Customers: ${customerRes.error.message}`);
     else setCustomers((customerRes.data||[]) as Customer[]);
@@ -171,7 +172,7 @@ function App() {
     if (expenseRes.error) setError(`Expenses: ${expenseRes.error.message}`);
     else setMonthlyExpenses(expenseRes.data||[]);
     if (invoiceRes.error) setError(`Invoices: ${invoiceRes.error.message}`);
-    else setDashboardInvoices(invoiceRes.data||[]);
+    else {const paidByInvoice:Record<string,number>={};(invoicePaymentRes.data||[]).forEach((p:any)=>{if(p.invoice_id)paidByInvoice[p.invoice_id]=(paidByInvoice[p.invoice_id]||0)+Number(p.amount||0);});setDashboardInvoices((invoiceRes.data||[]).map((i:any)=>({...i,paid_amount:paidByInvoice[i.id]||0,balance_amount:Math.max(0,Number(i.total_amount||0)-(paidByInvoice[i.id]||0))})));}
   },[session?.user?.id]);
 
   useEffect(()=>{ if(session) void loadWorkspace(); else {setCompany(null);setTrips([]);} },[session,loadWorkspace]);
@@ -196,8 +197,8 @@ function App() {
   const pendingTrips=trips.filter(t=>["draft","submitted","pending"].includes(String(t.status||"").toLowerCase()));
   const monthlyCollections=monthlyPayments.reduce((n,p)=>n+Number(p.amount||0),0);
   const monthlyExpensesTotal=monthlyExpenses.reduce((n,p)=>n+Number(p.amount||0),0);
-  const outstandingInvoices=dashboardInvoices.filter(i=>!["paid","cancelled","void"].includes(String(i.status||"").toLowerCase()));
-  const outstandingInvoiceValue=outstandingInvoices.reduce((n,i)=>n+Number(i.total_amount||0),0);
+  const outstandingInvoices=dashboardInvoices.filter(i=>!["cancelled","void"].includes(String(i.status||"").toLowerCase())&&Number(i.balance_amount??i.total_amount)>0);
+  const outstandingInvoiceValue=outstandingInvoices.reduce((n,i)=>n+Number(i.balance_amount??i.total_amount??0),0);
   const trackedDocumentCount=vehicles.reduce((n,v)=>n+[v.insurance_expiry,v.fitness_expiry,v.permit_expiry].filter(Boolean).length,0)+drivers.filter(d=>d.licence_expiry).length;
   const calculatedKms=Math.max(0,(Number(closingKms)||0)-(Number(openingKms)||0));
   const overtime=calculateOvertime(tripDate,startTime,endDate,endTime);
