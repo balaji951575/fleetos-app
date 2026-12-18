@@ -435,3 +435,79 @@ form.modal:not(.profile-modal)>.modal-actions .primary,form.modal:not(.profile-m
     padding: 14px 18px calc(16px + env(safe-area-inset-bottom));
   }
 }
+
+
+/* Workspace record dialogs now share the same DOM layout as the Trips editor:
+   fixed heading, one scrollable form body, and a persistent action footer. */
+.workspace-record-modal {
+  display:flex;
+  flex-direction:column;
+  width:min(100%,760px);
+  max-height:calc(100dvh - 40px);
+  min-height:min(420px,calc(100dvh - 40px));
+  overflow:hidden;
+  padding:30px 32px 0;
+  border-radius:16px;
+  background:#fff;
+}
+.workspace-record-modal > .eyebrow,
+.workspace-record-modal > h2 { flex:0 0 auto; }
+.workspace-record-modal > .close { position:absolute; top:18px; right:20px; }
+.workspace-record-modal > form.workspace-record-form {
+  display:flex;
+  flex:1 1 auto;
+  min-height:0;
+  flex-direction:column;
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  padding:0 8px 0 0;
+}
+.workspace-record-form > .form-grid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-content:start;
+  gap:16px 18px;
+  margin:0;
+  padding:0 2px 24px;
+  overflow:visible;
+  height:auto;
+  max-height:none;
+}
+.workspace-record-form > .form-grid label { min-width:0; }
+.workspace-record-form > .form-grid input,
+.workspace-record-form > .form-grid select,
+.workspace-record-form > .form-grid textarea {
+  min-height:46px;
+  border-radius:10px;
+  padding:11px 13px;
+}
+.workspace-record-form > .modal-actions {
+  position:sticky;
+  bottom:0;
+  z-index:5;
+  flex:0 0 auto;
+  margin:0 -8px 0 -2px;
+  padding:15px 8px 18px 2px;
+  border-top:1px solid #e8eeeb;
+  background:rgba(255,255,255,.98);
+  box-shadow:0 -8px 18px rgba(11,28,43,.06);
+}
+@media(max-width:700px) {
+  .workspace-record-modal {
+    width:100%;
+    max-height:calc(100dvh - 20px);
+    min-height:min(420px,calc(100dvh - 20px));
+    padding:24px 18px 0;
+  }
+  .workspace-record-form > .form-grid {
+    grid-template-columns:minmax(0,1fr);
+    gap:14px;
+  }
+  .workspace-record-form > .form-grid .wide { grid-column:auto; }
+  .workspace-record-form > .modal-actions {
+    margin-right:-8px;
+    padding-bottom:calc(16px + env(safe-area-inset-bottom));
+  }
+}
