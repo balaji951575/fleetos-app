@@ -803,3 +803,13 @@ table tbody tr:hover { background:#f3faf5; }
 .notification-row:hover{background:#f5fbf8}.notification-row>span:nth-child(2){flex:1;min-width:0}.notification-row b{display:block;color:#263b32;font-size:12px;font-weight:650}.notification-row small{display:block;color:#87948e;font-size:11px;margin-top:4px}
 .notification-row-icon{width:32px;height:32px;flex:0 0 32px;border-radius:10px;background:#eaf7f0;color:#16835f;display:grid;place-items:center}
 .notification-empty{padding:28px 20px;text-align:center;color:#7c8983;font-size:13px;line-height:1.5}
+
+
+/* Fleet document upload controls */
+.fleet-document-upload{display:flex;flex-direction:column;gap:9px;padding:16px 18px;border:1px dashed #9bcdb0;border-radius:13px;background:linear-gradient(120deg,#f1faf4,#fbfefc);color:#254638;font-weight:750}
+.fleet-document-upload input{width:100%;min-height:44px;padding:9px 12px;border:1px solid #dce9df;border-radius:9px;background:#fff;color:#53675b}
+.fleet-document-upload small{font-size:11px;font-weight:500;color:#788a7f}
+.fleet-document-existing,.fleet-document-selected{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 14px;border-radius:10px;background:#f5faf6;color:#4a6253;font-size:12px}
+.fleet-document-existing a{color:#08784c;font-weight:700;text-decoration:underline;overflow-wrap:anywhere}
+.document-count-link{border:0;background:#eaf7ef;color:#08784c;border-radius:8px;padding:7px 10px;font-size:11px;font-weight:750;cursor:pointer}
+.document-count-link:disabled{opacity:.5;cursor:not-allowed}
