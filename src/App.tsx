@@ -192,7 +192,7 @@ function App() {
     e.preventDefault();
     if(!supabase||!company)return;
     const email=notificationEmail.trim();
-    if((vehicleEmailEnabled||emiEmailEnabled)&&!/^\\S+@\\S+\\.\\S+$/.test(email)){setNotificationNotice("Enter a valid notification email address.");return;}
+    if((vehicleEmailEnabled||emiEmailEnabled)&&!/^\S+@\S+\.\S+$/.test(email)){setNotificationNotice("Enter a valid notification email address.");return;}
     setNotificationBusy(true);setNotificationNotice("");
     const {error:saveError}=await supabase.from("company_emi_notification_settings").upsert({company_id:company.id,notification_email:email||null,email_enabled:emiEmailEnabled,vehicle_email_enabled:vehicleEmailEnabled},{onConflict:"company_id"});
     setNotificationBusy(false);
