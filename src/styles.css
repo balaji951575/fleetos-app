@@ -786,3 +786,18 @@ table tbody tr:hover { background:#f3faf5; }
 
 /* Workspace email notification preferences */
 .notification-settings-panel{margin-top:16px}.notification-settings-panel .panel-head{align-items:center}.notification-icon{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:#e8f7ef;color:#16855f}.notification-email-field{display:flex;flex-direction:column;gap:8px;margin:14px 0 18px;font-size:12px;font-weight:700;color:#52636b}.notification-email-field input{width:100%;max-width:520px;padding:12px 13px;border:1px solid #dce5e0;border-radius:10px;font:inherit;color:#203b4a}.notification-toggle{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:16px 2px;border-top:1px solid #edf2ef;cursor:pointer}.notification-toggle span{display:flex;flex-direction:column;gap:5px}.notification-toggle b{font-size:13px;color:#29434b}.notification-toggle small{font-size:11px;color:#87959a;line-height:1.5}.notification-toggle input{width:19px;height:19px;accent-color:#15976a;flex:0 0 auto}.notification-footnote{font-size:11px;line-height:1.5;margin:12px 0 16px}
+
+/* Owner portal notification dropdown */
+.notification-menu{position:relative;display:flex;align-items:center}
+.notification-menu .icon-action{position:relative;display:grid;place-items:center;border:0;background:transparent;color:#617487;cursor:pointer;width:40px;height:40px;border-radius:12px}
+.notification-menu .icon-action:hover,.notification-menu .icon-action[aria-expanded="true"]{background:#eff8f4;color:#16835f}
+.notification-menu .icon-action i{position:absolute;top:0;right:0;min-width:19px;height:19px;padding:0 5px;border-radius:12px;background:#d9534f;color:#fff;font-size:11px;font-style:normal;font-weight:700;display:grid;place-items:center;border:2px solid #fff}
+.notification-popover{position:absolute;right:0;top:48px;width:min(370px,calc(100vw - 28px));background:#fff;border:1px solid #e4ebe8;border-radius:14px;box-shadow:0 14px 40px rgba(18,38,58,.16);z-index:1000;overflow:hidden;color:#17283c}
+.notification-popover-head{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid #edf1ef}
+.notification-popover-head b{display:block;font-size:15px}.notification-popover-head small{display:block;color:#84918d;font-size:11px;margin-top:4px}
+.notification-popover-head button{border:0;background:transparent;color:#718078;cursor:pointer;padding:6px;border-radius:8px}
+.notification-popover-list{max-height:360px;overflow:auto}
+.notification-row{width:100%;display:flex;align-items:center;gap:11px;padding:13px 15px;border:0;border-bottom:1px solid #f0f3f1;background:#fff;text-align:left;cursor:pointer;color:#64746d}
+.notification-row:hover{background:#f5fbf8}.notification-row>span:nth-child(2){flex:1;min-width:0}.notification-row b{display:block;color:#263b32;font-size:12px;font-weight:650}.notification-row small{display:block;color:#87948e;font-size:11px;margin-top:4px}
+.notification-row-icon{width:32px;height:32px;flex:0 0 32px;border-radius:10px;background:#eaf7f0;color:#16835f;display:grid;place-items:center}
+.notification-empty{padding:28px 20px;text-align:center;color:#7c8983;font-size:13px;line-height:1.5}
