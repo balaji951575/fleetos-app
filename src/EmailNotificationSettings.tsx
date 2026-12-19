@@ -23,7 +23,7 @@ export default function EmailNotificationSettings({company}:Props){
  async function save(e:any){
   e.preventDefault();if(!supabase||!company?.id)return;
   const clean=email.trim();
-  if((emiEnabled||vehicleEnabled)&&(!clean||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(clean))){setError("Enter a valid notification email address before enabling email alerts.");return;}
+  if((emiEnabled||vehicleEnabled)&&(!clean||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean))){setError("Enter a valid notification email address before enabling email alerts.");return;}
   setBusy(true);setError("");setNotice("");
   const {error}=await supabase.from("company_emi_notification_settings").upsert({company_id:company.id,email_enabled:emiEnabled,vehicle_email_enabled:vehicleEnabled,notification_email:clean||null,updated_at:new Date().toISOString()},{onConflict:"company_id"});
   setBusy(false);
