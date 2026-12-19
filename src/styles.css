@@ -813,3 +813,22 @@ table tbody tr:hover { background:#f3faf5; }
 .fleet-document-existing a{color:#08784c;font-weight:700;text-decoration:underline;overflow-wrap:anywhere}
 .document-count-link{border:0;background:#eaf7ef;color:#08784c;border-radius:8px;padding:7px 10px;font-size:11px;font-weight:750;cursor:pointer}
 .document-count-link:disabled{opacity:.5;cursor:not-allowed}
+
+/* FleetOS mobile driver portal */
+.driver-shell{min-height:100vh;background:#07110d;color:#eaf5ee;padding:18px;max-width:760px;margin:0 auto;font-family:Inter,system-ui,sans-serif}
+.driver-header{display:flex;align-items:center;justify-content:space-between;padding:10px 2px 22px}
+.driver-brand{font-size:24px;font-weight:900;letter-spacing:-1.5px;color:#f2fff5}.driver-brand span{color:#48d18b}
+.driver-header small{display:block;color:#8ba99a;font-size:10px;letter-spacing:2px;margin-top:2px}
+.driver-logout{display:flex;align-items:center;gap:7px;background:#14251c;color:#b9d8c5;border:1px solid #294a37;border-radius:10px;padding:10px 12px}
+.driver-welcome{display:flex;align-items:center;justify-content:space-between;background:linear-gradient(120deg,#123d29,#0e2419);border:1px solid #245b3b;border-radius:18px;padding:22px;margin-bottom:16px;color:#70e3a4}
+.driver-welcome small{font-size:10px;letter-spacing:2px;color:#9bc9ad}.driver-welcome h1{font-size:25px;color:white;margin:6px 0}.driver-welcome p{margin:0;color:#a9cbb6;font-size:13px}
+.driver-card,.driver-login{background:#101d16;border:1px solid #243c2d;border-radius:17px;padding:20px;margin:14px 0;box-shadow:0 12px 30px #0003}
+.driver-card h2{display:flex;align-items:center;gap:9px;font-size:17px;margin:0 0 17px;color:#e9f8ee}.driver-card h2 svg{color:#4bd18a}
+.driver-card form,.driver-login{display:flex;flex-direction:column;gap:12px}.driver-card label,.driver-login label{display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:700;color:#b6d0bf}
+.driver-card input,.driver-login input{width:100%;box-sizing:border-box;background:#07120c;color:white;border:1px solid #31513d;border-radius:10px;padding:13px;font:inherit;font-size:14px}
+.driver-card button,.driver-login button{display:flex;align-items:center;justify-content:center;gap:8px;background:#2ac477;color:#042112;border:0;border-radius:11px;padding:14px;font-weight:850;font-size:14px;margin-top:4px}
+.driver-card button:disabled,.driver-login button:disabled{opacity:.5}
+.driver-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.driver-kpi{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:13px;border-radius:11px;background:#09150e;margin-bottom:12px}.driver-kpi span{font-size:11px;color:#91ad9a}.driver-kpi b{font-size:13px;color:#dff8e8}
+.driver-record{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid #22372a;font-size:12px}.driver-record span{color:#aac4b3}.driver-record em{font-style:normal;color:#64d99a;text-transform:capitalize}
+.driver-note,.driver-login small{font-size:11px;color:#90aa99;line-height:1.5}.driver-login{max-width:410px;margin:12vh auto}.driver-login p{color:#74d69b;letter-spacing:2px;font-size:10px}.driver-login h1{margin:0 0 8px}.driver-error{padding:12px;border-radius:10px;background:#3a1717;color:#ffb4b4;font-size:12px}
+@media(max-width:520px){.driver-shell{padding:12px}.driver-card{padding:16px}.driver-two{grid-template-columns:1fr}.driver-record{flex-wrap:wrap}}
