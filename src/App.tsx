@@ -106,6 +106,7 @@ function App() {
   const [emiEmailEnabled,setEmiEmailEnabled]=useState(false);
   const [notificationBusy,setNotificationBusy]=useState(false);
   const [notificationNotice,setNotificationNotice]=useState("");
+  const [showNotifications,setShowNotifications]=useState(false);
   const [showTrip,setShowTrip]=useState(false);
   const [editingTrip,setEditingTrip]=useState<Trip|null>(null);
   const [tripDate,setTripDate]=useState(today());
@@ -291,7 +292,18 @@ function App() {
     </aside>
     {mobileOpen&&<button className="scrim" onClick={()=>setMobileOpen(false)} aria-label="Close menu"/>}
     <main className="main-area">
-      <header className="topbar"><button className="mobile-menu" onClick={()=>setMobileOpen(true)}><Menu/></button><div className="crumb">Workspace <span>/</span> {page}</div><div className="top-actions"><button className="icon-action" aria-label="Open document alerts" onClick={()=>setPage("Vehicles")}><Bell size={19}/>{documentItems.length>0&&<i>{documentItems.length}</i>}</button><button className="avatar-button" aria-label="Open profile management" onClick={()=>setShowProfile(true)}>{session.user.user_metadata?.avatar_url?<img src={String(session.user.user_metadata.avatar_url)} alt="Profile"/>:(String(session.user.user_metadata?.full_name||userEmail).slice(0,1).toUpperCase())}</button></div></header>
+      <header className="topbar"><button className="mobile-menu" onClick={()=>setMobileOpen(true)}><Menu/></button><div className="crumb">Workspace <span>/</span> {page}</div><div className="top-actions"><div className="notification-menu">
+        <button className="icon-action" aria-label="Open notifications" aria-expanded={showNotifications} onClick={()=>setShowNotifications(v=>!v)}><Bell size={19}/>{(documentItems.length+emiDueItems.length)>0&&<i>{documentItems.length+emiDueItems.length}</i>}</button>
+        {showNotifications&&<div className="notification-popover" role="dialog" aria-label="Notifications">
+          <div className="notification-popover-head"><div><b>Notifications</b><small>{documentItems.length+emiDueItems.length} items need attention</small></div><button type="button" aria-label="Close notifications" onClick={()=>setShowNotifications(false)}><X size={17}/></button></div>
+          <div className="notification-popover-list">
+            {documentItems.length===0&&emiDueItems.length===0?<div className="notification-empty">You’re all caught up. No upcoming document or EMI alerts.</div>:<>
+              {documentItems.map(item=><button type="button" className="notification-row" key={item.id} onClick={()=>{setPage(item.page);setShowNotifications(false);}}><span className="notification-row-icon"><FileWarning size={17}/></span><span><b>{item.kind} · {item.name}</b><small>{item.days<0?Math.abs(item.days)+" days overdue":item.days===0?"Expires today":"Expires in "+item.days+" days"}</small></span><ArrowUpRight size={15}/></button>)}
+              {emiDueItems.map(item=><button type="button" className="notification-row" key={"emi-"+item.id} onClick={()=>{setPage("EMI Tracker");setShowNotifications(false);}}><span className="notification-row-icon"><Banknote size={17}/></span><span><b>EMI · {item.vehicle?.vehicle_number||item.account?.lender_name||"Loan payment"}</b><small>{item.days<0?Math.abs(item.days)+" days overdue":item.days===0?"Payment due today":"Payment due in "+item.days+" days"}</small></span><ArrowUpRight size={15}/></button>)}
+            </>}
+          </div>
+        </div>}
+      </div><button className="avatar-button" aria-label="Open profile management" onClick={()=>setShowProfile(true)}>{session.user.user_metadata?.avatar_url?<img src={String(session.user.user_metadata.avatar_url)} alt="Profile"/>:(String(session.user.user_metadata?.full_name||userEmail).slice(0,1).toUpperCase())}</button></div></header>
       <div className="content workspace-content">
         <div className="page-head"><div><div className="eyebrow">COMPANY WORKSPACE</div><h1>{page}</h1><p>{companyName}</p></div>{page==="Trips"&&<button className="primary" onClick={()=>{setEditingTrip(null);setTripDate(today());setEndDate(today());setOvertimeApplicable(false);setDriverExpenses("0");setDriverNotes("");setCustomerId("");setDriverId("");setVehicleId("");setTripName("");setRoute("");setOpeningKms("0");setClosingKms("0");setStartTime("");setEndTime("");setFixedAmount("0");setRatePerKm("0");setCharges("0");setDeductions("0");setError("");setShowTrip(true)}}><Plus size={17}/> Add trip</button>}</div>
         {error&&<div className="alert error"><AlertCircle size={17}/><span>{error}</span></div>}
