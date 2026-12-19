@@ -244,7 +244,7 @@ function App() {
       trip_name:tripName.trim()||"Uncategorised", route_description:route.trim(), number_of_trips:1,
       opening_kms:Number(openingKms), closing_kms:Number(closingKms),
       total_kms:calculatedKms, start_time:startTime||null, end_time:endTime||null,
-      fixed_trip_amount:Number(fixedAmount), rate_per_km:Number(ratePerKm), rate_per_trip:Math.max(0,Number(fixedAmount)||0)+(calculatedKms*Math.max(0,Number(ratePerKm)||0))+appliedOvertimeAmount, total_amount:tripPreview,
+      fixed_trip_amount:Number(fixedAmount), rate_per_km:Number(ratePerKm), rate_per_trip:Math.max(0,Number(fixedAmount)||0)+(calculatedKms*Math.max(0,Number(ratePerKm)||0))+appliedOvertimeAmount,
       additional_charges:Number(charges), deductions:Number(deductions), created_by:session.user.id, status:editingTrip?.status||"draft"
     };
     const result = editingTrip
