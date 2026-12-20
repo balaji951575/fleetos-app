@@ -845,3 +845,36 @@ table tbody tr:hover { background:#f3faf5; }
 .driver-owner-docs{display:flex;flex-wrap:wrap;gap:8px}
 .driver-owner-bank{display:flex;flex-direction:column;gap:4px;font-size:12px}
 @media(max-width:520px){.driver-profile-files{grid-template-columns:1fr}.driver-tabs button{font-size:12px;padding:11px 4px}}
+
+
+/* FleetOS animated authentication experience */
+.login-wrap-owner{position:relative;overflow:hidden;background:radial-gradient(circle at 18% 18%,rgba(44,211,137,.2),transparent 25%),radial-gradient(circle at 82% 78%,rgba(28,139,91,.22),transparent 30%),linear-gradient(135deg,#07110b 0%,#10271a 52%,#07120c 100%)}
+.login-wrap-owner:before,.login-wrap-owner:after{content:"";position:absolute;width:520px;height:520px;border:1px solid rgba(76,220,151,.12);border-radius:50%;animation:auth-orbit 24s linear infinite;pointer-events:none}
+.login-wrap-owner:before{left:-250px;top:-260px;box-shadow:0 0 0 45px rgba(68,207,139,.025),0 0 0 90px rgba(68,207,139,.02)}
+.login-wrap-owner:after{right:-270px;bottom:-300px;width:600px;height:600px;animation-direction:reverse}
+.login-card{position:relative;z-index:1;overflow:hidden}
+.login-scene{height:104px;position:relative;margin:-10px -4px 12px;overflow:hidden;border-radius:14px;background:linear-gradient(115deg,#07160d,#123e29 60%,#0b2417);border:1px solid rgba(57,201,129,.24)}
+.login-scene:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 20%,rgba(101,255,179,.08) 50%,transparent 75%);transform:translateX(-100%);animation:auth-sweep 4.5s ease-in-out infinite}
+.login-orbit{position:absolute;border:1px solid rgba(99,235,164,.28);border-radius:50%;width:150px;height:150px;top:-24px;left:calc(50% - 75px);animation:auth-orbit 12s linear infinite}
+.login-orbit.orbit-b{width:104px;height:104px;top:0;left:calc(50% - 52px);border-style:dashed;animation-duration:8s;animation-direction:reverse}
+.login-route{position:absolute;left:12%;right:12%;top:50%;height:1px;background:linear-gradient(90deg,transparent,#55e49c,transparent);opacity:.8}
+.login-route span{position:absolute;width:6px;height:6px;border-radius:50%;background:#7bffb2;top:-3px;box-shadow:0 0 12px #54e99a;animation:auth-travel 3.2s linear infinite}
+.login-route span:nth-child(2){animation-delay:1s}.login-route span:nth-child(3){animation-delay:2s}
+.login-truck{position:absolute;left:calc(50% - 15px);top:35px;color:#8bffc0;font-size:26px;font-weight:900;animation:auth-float 2.8s ease-in-out infinite;text-shadow:0 0 18px #48d98d}
+.login-particles{position:absolute;inset:0;pointer-events:none}
+.login-particles i{position:absolute;width:5px;height:5px;border-radius:50%;background:#70efaa;opacity:.5;animation:auth-particle 8s ease-in-out infinite}
+.login-particles i:nth-child(1){left:12%;top:22%}.login-particles i:nth-child(2){left:82%;top:18%;animation-delay:1s}.login-particles i:nth-child(3){left:22%;top:78%;animation-delay:2s}.login-particles i:nth-child(4){left:91%;top:70%;animation-delay:3s}.login-particles i:nth-child(5){left:72%;top:48%;animation-delay:4s}.login-particles i:nth-child(6){left:6%;top:56%;animation-delay:5s}
+.login-submit{position:relative;overflow:hidden}.login-submit:after{content:"";position:absolute;top:-40%;bottom:-40%;left:-60%;width:35%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.3),transparent);transform:skewX(-20deg)}
+.login-submit:not(:disabled):hover:after,.login-card-busy .login-submit:after{animation:auth-button-sheen 1.1s ease}
+.login-spinner{width:15px;height:15px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;display:inline-block;animation:auth-spin .7s linear infinite}
+.driver-login-shell{position:relative;isolation:isolate;overflow:hidden;min-height:100vh;background:radial-gradient(circle at 50% 18%,rgba(44,196,119,.17),transparent 30%),linear-gradient(145deg,#07120b,#10261a 60%,#050b07)}
+.driver-login-glow{position:absolute;inset:0;pointer-events:none;z-index:-1}.driver-login-glow i{position:absolute;width:260px;height:260px;border:1px solid #2ac47725;border-radius:50%;animation:auth-orbit 18s linear infinite}.driver-login-glow i:nth-child(1){left:-130px;top:5%}.driver-login-glow i:nth-child(2){right:-130px;bottom:5%;width:340px;height:340px;animation-direction:reverse}.driver-login-glow i:nth-child(3){left:40%;top:60%;width:90px;height:90px}
+.driver-login{position:relative;overflow:hidden;animation:fleet-card-enter .75s cubic-bezier(.2,.8,.2,1) both;border-color:#2d5b3d;box-shadow:0 24px 70px #0006}
+.driver-login-scene{height:95px;display:grid;place-items:center;position:relative;overflow:hidden;border-radius:12px;background:linear-gradient(120deg,#08150d,#153d27,#08150d);color:#65e99c}
+.driver-login-scene>svg{position:relative;z-index:1;filter:drop-shadow(0 0 12px #2ac477);animation:auth-float 2.6s ease-in-out infinite}
+.driver-login-orbit{position:absolute;width:150px;height:150px;border:1px dashed #56df922e;border-radius:50%;animation:auth-orbit 10s linear infinite}
+.driver-login-route{position:absolute;left:12%;right:12%;top:50%;height:1px;background:#45d98a55}
+.driver-login-route span{position:absolute;top:-3px;width:6px;height:6px;border-radius:50%;background:#8bffb8;box-shadow:0 0 10px #2ac477;animation:auth-travel 3s linear infinite}.driver-login-route span:nth-child(2){animation-delay:1s}.driver-login-route span:nth-child(3){animation-delay:2s}
+.driver-login button{transition:transform .2s,box-shadow .2s;box-shadow:0 8px 22px #2ac47722}.driver-login button:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 12px 28px #2ac47735}
+@keyframes auth-orbit{to{transform:rotate(360deg)}}@keyframes auth-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}@keyframes auth-travel{0%{left:0;opacity:0}15%,85%{opacity:1}100%{left:100%;opacity:0}}@keyframes auth-particle{0%,100%{transform:translate3d(0,0,0);opacity:.18}50%{transform:translate3d(12px,-22px,0);opacity:.8}}@keyframes auth-sweep{0%,35%{transform:translateX(-100%)}70%,100%{transform:translateX(150%)}}@keyframes auth-button-sheen{to{left:140%}}@keyframes auth-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.login-wrap-owner:before,.login-wrap-owner:after,.login-orbit,.login-route span,.login-truck,.login-particles i,.login-scene:after,.driver-login-glow i,.driver-login-orbit,.driver-login-route span,.driver-login-scene>svg,.login-spinner{animation:none!important}.login-card,.driver-login{animation:none!important}.driver-login button{transition:none}}
