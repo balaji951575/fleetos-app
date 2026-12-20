@@ -7,7 +7,7 @@ import "./admin.css";
 type Company = { id:string; display_name:string; legal_name:string; email?:string|null; phone?:string|null; status:string; created_at:string };
 type Member = { id:string; company_id:string; user_id:string; role:string; status:string };
 type Subscription = { id:string; company_id:string; status:string; billing_cycle?:string|null; plan_id?:string|null };
-type Plan = { id:string; name:string; code:string; monthly_price_paise?:number|null; annual_price_paise?:number|null; is_active:boolean };
+type Plan = { id:string; name:string; code:string; monthly_price_paise?:number|null; annual_price_paise?:number|null; vehicle_limit?:number|null; is_active:boolean };
 type Section = "Overview"|"Workspaces"|"Subscriptions"|"Users"|"Plans"|"Activity";
 
 const currency=(paise:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format((Number(paise)||0)/100);
