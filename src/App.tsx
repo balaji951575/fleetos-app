@@ -60,7 +60,8 @@ function Login({onSignedIn}:{onSignedIn:(s:Session)=>void}) {
     } catch(err:any) { setError(err?.message || "Unable to sign in. Check your connection and Supabase settings."); }
     finally { setBusy(false); }
   }
-  return <main className="login-wrap"><section className="login-card">
+  return <main className="login-wrap login-wrap-owner"><div className="login-particles" aria-hidden="true"><i/><i/><i/><i/><i/><i/></div><section className={`login-card ${busy?"login-card-busy":""}`}>
+    <div className="login-scene" aria-hidden="true"><div className="login-orbit orbit-a"/><div className="login-orbit orbit-b"/><div className="login-route"><span/><span/><span/></div><div className="login-truck">↗</div></div>
     <div className="brand login-brand">FLEET<span>OS</span></div>
     <div className="eyebrow">TRANSPORT MANAGEMENT PLATFORM</div>
     <h1>{mode==="signin"?"Welcome back":"Create your account"}</h1>
@@ -69,7 +70,7 @@ function Login({onSignedIn}:{onSignedIn:(s:Session)=>void}) {
     <form onSubmit={submit}>
       <label>Email address</label><input type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@company.com"/>
       <label>Password</label><input type="password" required minLength={6} autoComplete={mode==="signin"?"current-password":"new-password"} value={password} onChange={e=>setPassword(e.target.value)} placeholder="Enter your password"/>
-      <button className="primary full" disabled={busy||!configReady}>{busy?"Please wait…":mode==="signin"?"Sign in":"Create account"}</button>
+      <button className={`primary full login-submit ${busy?"is-loading":""}`} disabled={busy||!configReady}>{busy&&<span className="login-spinner" aria-hidden="true"/>}{busy?"Connecting securely…":mode==="signin"?"Sign in":"Create account"}</button>
     </form>
     {error && <div className="alert error"><AlertCircle size={17}/>{error}</div>}
     {notice && <div className="alert success">{notice}</div>}
