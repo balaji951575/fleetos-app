@@ -13,13 +13,13 @@ A responsive, multi-page static marketing website for FleetOS by Balu Solutions.
 Shared styles and navigation/footer behavior live in `assets/site.css` and `assets/site.js`.
 
 ## Deployment note
-This is a static website package. It is developed separately from the FleetOS authenticated React application. Do not replace the live website or change DNS until the owner approves the final preview and deployment plan. The enquiry form is currently a non-submitting preview and must be connected to a real contact workflow before launch. Sign-in CTAs are placeholders pending the mobile/password/OTP authentication stage.
+This is a static website package. It is developed separately from the FleetOS authenticated React application. The enquiry form is currently a non-submitting preview and must be connected to a real contact workflow before it is used to receive enquiries. Sign-in CTAs are placeholders pending the mobile/password/OTP authentication stage.
 
 ## Pricing
 Uses the approved INR plans:
-- Starter: 5 vehicles, ₹999/month, ₹9,990/year
-- Growth: 15 vehicles, ₹2,999/month, ₹29,990/year
-- Business: 50 vehicles, ₹9,999/month, ₹99,990/year
+- Starter: 5 vehicles, ₹1,499/month, ₹14,985/year
+- Growth: 15 vehicles, ₹4,499/month, ₹44,985/year
+- Business: 50 vehicles, ₹14,999/month, ₹1,49,985/year
 - Enterprise: custom
 
 Annual prices are billed upfront. No free trial is advertised.
