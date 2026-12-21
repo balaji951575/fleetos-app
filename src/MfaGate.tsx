@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import type { FormEvent, ReactNode } from "react";
-import { ShieldCheck, Smartphone, KeyRound, LogOut, RefreshCw } from "lucide-react";
+import type { FormEvent } from "react";
+import { ShieldCheck, Smartphone, LogOut, RefreshCw } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 
 type Factor = { id: string; friendly_name?: string; status?: string; factor_type?: string };
-type Props = { session: Session; onVerified: () => void; onSignOut: () => void; children?: ReactNode };
+type Props = { session: Session; onVerified: () => void; onSignOut: () => void };
 
 export default function MfaGate({ session, onVerified, onSignOut }: Props) {
   const [loading, setLoading] = useState(true);
