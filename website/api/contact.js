@@ -75,6 +75,37 @@ export default async function handler(req, res) {
     return result;
   };
 
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const supabaseKey = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY;
+  if (!supabaseUrl || !supabaseKey) {
+    return res.status(500).json({ error: "Enquiry database is not configured yet." });
+  }
+
+  let enquiryId;
+  try {
+    const saveResponse = await fetch(supabaseUrl.replace(/\/$/, "") + "/functions/v1/website-enquiry", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: supabaseKey,
+        Authorization: "Bearer " + supabaseKey
+      },
+      body: JSON.stringify({
+        name, company, phone, email, fleet_size: fleetSize, plan, message,
+        website: clean(body.website, 200)
+      })
+    });
+    const saved = await saveResponse.json();
+    if (!saveResponse.ok || !saved.ok) {
+      console.error("Website enquiry save failed:", saved);
+      return res.status(saveResponse.status || 502).json({ error: saved.error || "We couldn't save your enquiry. Please try again." });
+    }
+    enquiryId = saved.id;
+  } catch (saveError) {
+    console.error("Website enquiry database request failed:", saveError);
+    return res.status(502).json({ error: "We couldn't save your enquiry right now. Please try again." });
+  }
+
   try {
     // Admin notification is sent first; a customer acknowledgement must never
     // prevent the business from receiving the original enquiry.
@@ -137,7 +168,8 @@ https://balusolutions.in`;
 
     return res.status(200).json({
       ok: true,
-      id: adminEmail.id,
+      id: enquiryId,
+      adminNotificationSent: true,
       customerAcknowledgementSent
     });
   } catch (error) {
