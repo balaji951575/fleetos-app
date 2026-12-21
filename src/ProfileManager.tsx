@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import { Camera, KeyRound, Mail, ShieldCheck, UserRound, X } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
@@ -19,9 +19,9 @@ export default function ProfileManager({ session, onClose, onSessionUpdated }: P
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [avatarUrl, setAvatarUrl] = useState(String(user.user_metadata?.avatar_url || ""));
-  const [avatarBusy, setAvatarBusy] = useState(false);
+  const [avatarBusy, setAvatarBusy] = useState(false);\n  const [mfaFactors, setMfaFactors] = useState<any[]>([]);\n  const [backupFactorId, setBackupFactorId] = useState("");\n  const [backupQr, setBackupQr] = useState("");\n  const [backupSecret, setBackupSecret] = useState("");\n  const [backupCode, setBackupCode] = useState("");\n  const [mfaBusy, setMfaBusy] = useState(false);
 
-  const initials = (fullName || email || "U").trim().slice(0, 1).toUpperCase();
+  const initials = (fullName || email || "U").trim().slice(0, 1).toUpperCase();\n  const refreshMfaFactors = async () => {\n    if (!supabase) return;\n    const { data, error: factorError } = await supabase.auth.mfa.listFactors();\n    if (factorError) { setError(factorError.message); return; }\n    setMfaFactors((data.totp || []).filter((factor: any) => factor.status === "verified"));\n  };\n  useEffect(() => { void refreshMfaFactors(); }, []);\n  const beginBackupFactor = async () => {\n    if (!supabase) return;\n    setMfaBusy(true); setError(""); setMessage("");\n    const { data, error: enrollError } = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: "FleetOS backup authenticator" });\n    setMfaBusy(false);\n    if (enrollError) { setError(enrollError.message); return; }\n    setBackupFactorId(data.id); setBackupQr(data.totp.qr_code); setBackupSecret(data.totp.secret); setBackupCode("");\n  };\n  const verifyBackupFactor = async (event: FormEvent) => {\n    event.preventDefault();\n    if (!supabase || !backupFactorId || !/^\\d{6}$/.test(backupCode.trim())) { setError("Enter a valid 6-digit authenticator code."); return; }\n    setMfaBusy(true); setError(""); setMessage("");\n    const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({ factorId: backupFactorId });\n    if (challengeError) { setMfaBusy(false); setError(challengeError.message); return; }\n    const { error: verifyError } = await supabase.auth.mfa.verify({ factorId: backupFactorId, challengeId: challenge.id, code: backupCode.trim() });\n    setMfaBusy(false);\n    if (verifyError) { setError(verifyError.message); return; }\n    setBackupFactorId(""); setBackupQr(""); setBackupSecret(""); setBackupCode("");\n    await refreshMfaFactors(); setMessage("Backup authenticator verified. Keep access to both authenticator devices.");\n  };
   const syncSession = async () => { const { data } = await supabase!.auth.getSession(); if (data.session) onSessionUpdated(data.session); };
   const beginOtp = async () => {
     if (!supabase) return;
@@ -125,6 +125,19 @@ export default function ProfileManager({ session, onClose, onSessionUpdated }: P
         <button className="primary" disabled={busy}>Send email change confirmation</button>
         <p className="profile-help">The new address becomes active only after completing the confirmation sent by Supabase. Supabase sends a confirmation to the required email addresses before the new sign-in email becomes active.</p>
       </form>
+      <div className="profile-section">
+        <h3><ShieldCheck size={16}/> Two-factor authentication</h3>
+        <p className="profile-help">Your FleetOS login requires an authenticator code. Add a second authenticator on another trusted device now, so you have a backup if your primary device is lost.</p>
+        <div className="mfa-factor-list">{mfaFactors.map((factor:any)=><div className="mfa-factor-row" key={factor.id}><ShieldCheck size={15}/><span>{factor.friendly_name || "Authenticator device"}</span><small>Verified</small></div>)}</div>
+        {!backupFactorId ? <button className="secondary" onClick={beginBackupFactor} disabled={mfaBusy}>{mfaBusy ? "Preparing…" : "Add backup authenticator"}</button> : <form onSubmit={verifyBackupFactor} className="mfa-backup-setup">
+          {backupQr && <div className="mfa-qr"><img src={backupQr} alt="Backup authenticator QR code"/></div>}
+          <p className="profile-help">Scan this with a second authenticator app on another trusted device.</p>
+          <label>Manual setup key<code className="mfa-secret">{backupSecret}</code></label>
+          <label>6-digit code<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={backupCode} onChange={e=>setBackupCode(e.target.value.replace(/\\D/g,"").slice(0,6))} required/></label>
+          <button className="primary" disabled={mfaBusy || backupCode.length!==6}>{mfaBusy ? "Verifying…" : "Verify backup authenticator"}</button>
+        </form>}
+        <p className="profile-help">Supabase does not issue recovery codes. If all registered authenticator devices are lost, contact FleetOS support for identity-verified account recovery. Never share your setup key or verification codes.</p>
+      </div>
       {error && <div className="alert error">{error}</div>}
       {message && <div className="alert success">{message}</div>}
       <div className="modal-actions"><button className="secondary" onClick={onClose}>Close</button></div>
