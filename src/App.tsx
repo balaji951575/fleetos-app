@@ -113,7 +113,7 @@ function App() {
   useEffect(()=>{
     if(!supabase){setLoading(false);return;}
     supabase.auth.getSession().then(({data})=>{setSession(data.session);setLoading(false);});
-    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,s)=>setSession(s));
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,s)=>{setSession(s);if(!s)setMfaVerified(false);});
     return ()=>subscription.unsubscribe();
   },[]);
 
@@ -190,7 +190,7 @@ function App() {
   const calculatedKms=Math.max(0,(Number(closingKms)||0)-(Number(openingKms)||0));
   const tripPreview = Math.max(0,Number(fixedAmount)||0)+(calculatedKms*Math.max(0,Number(ratePerKm)||0))+(Math.max(0,Number(charges)||0))-(Math.max(0,Number(deductions)||0));
 
-  async function signOut(){await supabase?.auth.signOut();setSession(null);}
+  async function signOut(){setMfaVerified(false);await supabase?.auth.signOut();setSession(null);}
   async function addTrip(e:FormEvent){
     e.preventDefault();
     if(!supabase||!company||!session)return;
