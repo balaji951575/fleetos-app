@@ -19,9 +19,42 @@ export default function ProfileManager({ session, onClose, onSessionUpdated }: P
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [avatarUrl, setAvatarUrl] = useState(String(user.user_metadata?.avatar_url || ""));
-  const [avatarBusy, setAvatarBusy] = useState(false);\n  const [mfaFactors, setMfaFactors] = useState<any[]>([]);\n  const [backupFactorId, setBackupFactorId] = useState("");\n  const [backupQr, setBackupQr] = useState("");\n  const [backupSecret, setBackupSecret] = useState("");\n  const [backupCode, setBackupCode] = useState("");\n  const [mfaBusy, setMfaBusy] = useState(false);
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const [mfaFactors, setMfaFactors] = useState<any[]>([]);
+  const [backupFactorId, setBackupFactorId] = useState("");
+  const [backupQr, setBackupQr] = useState("");
+  const [backupSecret, setBackupSecret] = useState("");
+  const [backupCode, setBackupCode] = useState("");
+  const [mfaBusy, setMfaBusy] = useState(false);
 
-  const initials = (fullName || email || "U").trim().slice(0, 1).toUpperCase();\n  const refreshMfaFactors = async () => {\n    if (!supabase) return;\n    const { data, error: factorError } = await supabase.auth.mfa.listFactors();\n    if (factorError) { setError(factorError.message); return; }\n    setMfaFactors((data.totp || []).filter((factor: any) => factor.status === "verified"));\n  };\n  useEffect(() => { void refreshMfaFactors(); }, []);\n  const beginBackupFactor = async () => {\n    if (!supabase) return;\n    setMfaBusy(true); setError(""); setMessage("");\n    const { data, error: enrollError } = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: "FleetOS backup authenticator" });\n    setMfaBusy(false);\n    if (enrollError) { setError(enrollError.message); return; }\n    setBackupFactorId(data.id); setBackupQr(data.totp.qr_code); setBackupSecret(data.totp.secret); setBackupCode("");\n  };\n  const verifyBackupFactor = async (event: FormEvent) => {\n    event.preventDefault();\n    if (!supabase || !backupFactorId || !/^\\d{6}$/.test(backupCode.trim())) { setError("Enter a valid 6-digit authenticator code."); return; }\n    setMfaBusy(true); setError(""); setMessage("");\n    const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({ factorId: backupFactorId });\n    if (challengeError) { setMfaBusy(false); setError(challengeError.message); return; }\n    const { error: verifyError } = await supabase.auth.mfa.verify({ factorId: backupFactorId, challengeId: challenge.id, code: backupCode.trim() });\n    setMfaBusy(false);\n    if (verifyError) { setError(verifyError.message); return; }\n    setBackupFactorId(""); setBackupQr(""); setBackupSecret(""); setBackupCode("");\n    await refreshMfaFactors(); setMessage("Backup authenticator verified. Keep access to both authenticator devices.");\n  };
+  const initials = (fullName || email || "U").trim().slice(0, 1).toUpperCase();
+  const refreshMfaFactors = async () => {
+    if (!supabase) return;
+    const { data, error: factorError } = await supabase.auth.mfa.listFactors();
+    if (factorError) { setError(factorError.message); return; }
+    setMfaFactors((data.totp || []).filter((factor: any) => factor.status === "verified"));
+  };
+  useEffect(() => { void refreshMfaFactors(); }, []);
+  const beginBackupFactor = async () => {
+    if (!supabase) return;
+    setMfaBusy(true); setError(""); setMessage("");
+    const { data, error: enrollError } = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: "FleetOS backup authenticator" });
+    setMfaBusy(false);
+    if (enrollError) { setError(enrollError.message); return; }
+    setBackupFactorId(data.id); setBackupQr(data.totp.qr_code); setBackupSecret(data.totp.secret); setBackupCode("");
+  };
+  const verifyBackupFactor = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!supabase || !backupFactorId || !/^\d{6}$/.test(backupCode.trim())) { setError("Enter a valid 6-digit authenticator code."); return; }
+    setMfaBusy(true); setError(""); setMessage("");
+    const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({ factorId: backupFactorId });
+    if (challengeError) { setMfaBusy(false); setError(challengeError.message); return; }
+    const { error: verifyError } = await supabase.auth.mfa.verify({ factorId: backupFactorId, challengeId: challenge.id, code: backupCode.trim() });
+    setMfaBusy(false);
+    if (verifyError) { setError(verifyError.message); return; }
+    setBackupFactorId(""); setBackupQr(""); setBackupSecret(""); setBackupCode("");
+    await refreshMfaFactors(); setMessage("Backup authenticator verified. Keep access to both authenticator devices.");
+  };
   const syncSession = async () => { const { data } = await supabase!.auth.getSession(); if (data.session) onSessionUpdated(data.session); };
   const beginOtp = async () => {
     if (!supabase) return;
@@ -133,7 +166,7 @@ export default function ProfileManager({ session, onClose, onSessionUpdated }: P
           {backupQr && <div className="mfa-qr"><img src={backupQr} alt="Backup authenticator QR code"/></div>}
           <p className="profile-help">Scan this with a second authenticator app on another trusted device.</p>
           <label>Manual setup key<code className="mfa-secret">{backupSecret}</code></label>
-          <label>6-digit code<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={backupCode} onChange={e=>setBackupCode(e.target.value.replace(/\\D/g,"").slice(0,6))} required/></label>
+          <label>6-digit code<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={backupCode} onChange={e=>setBackupCode(e.target.value.replace(/\D/g,"").slice(0,6))} required/></label>
           <button className="primary" disabled={mfaBusy || backupCode.length!==6}>{mfaBusy ? "Verifying…" : "Verify backup authenticator"}</button>
         </form>}
         <p className="profile-help">Supabase does not issue recovery codes. If all registered authenticator devices are lost, contact FleetOS support for identity-verified account recovery. Never share your setup key or verification codes.</p>
