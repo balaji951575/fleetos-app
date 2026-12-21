@@ -13,7 +13,7 @@ Separate Android companion app for drivers already registered in FleetOS.
 
 ## Cloud Android build
 
-GitHub Actions can run the Android preview build automatically when driver-app files are pushed to `feat/fleetos-driver-android`. The workflow also supports manual preview APK and production AAB runs.
+GitHub Actions can create the first EAS project when needed and run the Android preview build automatically when driver-app files are pushed to `feat/fleetos-driver-android`. The workflow also supports manual preview APK and production AAB runs.
 
 1. Create/sign in to an Expo account.
 2. From this directory run `npx eas-cli@latest login`.
