@@ -39,7 +39,7 @@ jobs:
       - name: Initialize or link EAS project
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-        run: npx eas-cli@latest init --non-interactive
+        run: npx eas-cli@latest init --non-interactive --force
 
       - name: Build Android app
         env:
