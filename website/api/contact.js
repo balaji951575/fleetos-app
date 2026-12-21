@@ -87,6 +87,8 @@ export default async function handler(req, res) {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        Origin: origin || "https://balusolutions.in",
+        "x-forwarded-for": req.headers["x-forwarded-for"] || req.headers["x-real-ip"] || "unknown",
         apikey: supabaseKey,
         Authorization: "Bearer " + supabaseKey
       },
