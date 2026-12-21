@@ -235,7 +235,8 @@ function App() {
     setToast("Trip deleted.");await loadWorkspace();
   }
   if(loading)return <div className="loading">Loading FleetOS…</div>;
-  if(!session)return <Login onSignedIn={setSession}/>;\n  if(!mfaVerified)return <MfaGate session={session} onVerified={handleMfaVerified} onSignOut={signOut}/>;
+  if(!session)return <Login onSignedIn={setSession}/>;
+  if(!mfaVerified)return <MfaGate session={session} onVerified={handleMfaVerified} onSignOut={signOut}/>;
   const userEmail=session.user.email||"User";
   const companyName=company?.display_name||company?.legal_name||"Company workspace";
   const filteredTrips=trips.filter(t=>`${t.trip_name||""} ${t.route_description} ${t.customers?.name||""}`.toLowerCase().includes(search.toLowerCase()));
