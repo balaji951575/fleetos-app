@@ -173,7 +173,14 @@ https://balusolutions.in`;
       customerAcknowledgementSent
     });
   } catch (error) {
-    console.error("Contact form error:", error);
-    return res.status(502).json({ error: "We couldn't send your enquiry right now. Please try again." });
+    // The lead is already safely stored in Supabase. Do not ask the visitor to
+    // submit again (which would create duplicates) if email delivery is delayed.
+    console.error("Contact form email notification error:", error);
+    return res.status(200).json({
+      ok: true,
+      id: enquiryId,
+      adminNotificationSent: false,
+      customerAcknowledgementSent: false
+    });
   }
 }
