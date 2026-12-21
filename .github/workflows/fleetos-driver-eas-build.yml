@@ -1,6 +1,10 @@
 name: FleetOS Driver Android EAS build
 
 on:
+  push:
+    branches: [feat/fleetos-driver-android]
+    paths:
+      - "driver-app/**"
   workflow_dispatch:
     inputs:
       profile:
@@ -40,4 +44,4 @@ jobs:
       - name: Build Android app
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-        run: npx eas-cli@latest build --platform android --profile "${{ inputs.profile }}" --non-interactive --no-wait
+        run: npx eas-cli@latest build --platform android --profile "${{ inputs.profile || 'preview' }}" --non-interactive --no-wait
