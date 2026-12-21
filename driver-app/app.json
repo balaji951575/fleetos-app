@@ -12,7 +12,5 @@
       "permissions": [],
       "adaptiveIcon": { "backgroundColor": "#07110d" }
     },
-    "plugins": [],
-    "extra": { "eas": { "projectId": "REPLACE_WITH_EAS_PROJECT_ID" } }
   }
 }
