@@ -4,7 +4,7 @@ import { ShieldCheck, Smartphone, KeyRound, LogOut, RefreshCw } from "lucide-rea
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 
-type Factor = { id: string; friendly_name?: string; status?: string };
+type Factor = { id: string; friendly_name?: string; status?: string; factor_type?: string };
 type Props = { session: Session; onVerified: () => void; onSignOut: () => void; children?: ReactNode };
 
 export default function MfaGate({ session, onVerified, onSignOut }: Props) {
