@@ -131,6 +131,37 @@ Deno.serve(async (req) => {
       const names=new Map((companies||[]).map(c=>[c.id,c.display_name||c.legal_name||"Workspace"]));
       return json({events:(data||[]).map(e=>({...e,company_name:e.company_id?names.get(e.company_id)||"Workspace":"Platform"}))});
     }
+    if (action === "enquiries") {
+      const { data, error } = await admin.from("website_enquiries")
+        .select("id,name,company,phone,email,fleet_size,plan,message,status,follow_up_notes,source,created_at,updated_at,contacted_at,converted_at,rejected_at")
+        .order("created_at", { ascending: false }).limit(2000);
+      if (error) throw new Error("Unable to load website enquiries");
+      return json({ enquiries: data || [] });
+    }
+
+    if (action === "update_enquiry") {
+      const id = typeof body.id === "string" ? body.id : "";
+      const status = typeof body.status === "string" ? body.status : "";
+      const followUpNotes = typeof body.follow_up_notes === "string" ? body.follow_up_notes.slice(0, 10000) : "";
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+        return json({ error: "A valid enquiry ID is required" }, 400);
+      }
+      if (!["new", "contacted", "converted", "rejected"].includes(status)) {
+        return json({ error: "Invalid enquiry status" }, 400);
+      }
+      const now = new Date().toISOString();
+      const patch: Record<string, unknown> = { status, follow_up_notes: followUpNotes };
+      if (status === "contacted") patch.contacted_at = now;
+      if (status === "converted") patch.converted_at = now;
+      if (status === "rejected") patch.rejected_at = now;
+      const { data, error } = await admin.from("website_enquiries")
+        .update(patch).eq("id", id)
+        .select("id,name,company,phone,email,fleet_size,plan,message,status,follow_up_notes,source,created_at,updated_at,contacted_at,converted_at,rejected_at")
+        .single();
+      if (error || !data) throw new Error("Unable to update this enquiry");
+      return json({ enquiry: data });
+    }
+
     return json({error:"Unknown admin action"},400);
   } catch (error) {
     console.error("fleetos-superadmin error", error);
