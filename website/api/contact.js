@@ -32,7 +32,7 @@ export default async function handler(req, res) {
   const plan = clean(body.plan, 60);
   const message = clean(body.message, 3000);
 
-  if (!name || !phone || (!email && !phone)) {
+  if (!name || !phone) {
     return res.status(400).json({ error: "Please provide your name and mobile number." });
   }
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -58,28 +58,88 @@ export default async function handler(req, res) {
   </body></html>`;
   const text = "New website enquiry\n\n" + rows.map(([label, value]) => label + ": " + (value || "—")).join("\n");
 
-  try {
+  const resendSend = async (payload) => {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
         Authorization: "Bearer " + process.env.RESEND_API_KEY,
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({
-        from: "Balu Solutions Website <website@alerts.balusolutions.in>",
-        to: ["care@balusolutions.in"],
-        ...(email ? { reply_to: email } : {}),
-        subject: "New website enquiry" + (company ? " — " + company : ""),
-        html,
-        text
-      })
+      body: JSON.stringify(payload)
     });
     const result = await response.json();
     if (!response.ok) {
       console.error("Resend email error:", result);
-      return res.status(502).json({ error: "We couldn't send your enquiry right now. Please email care@balusolutions.in." });
+      throw new Error(result.message || "Email delivery request failed.");
     }
-    return res.status(200).json({ ok: true, id: result.id });
+    return result;
+  };
+
+  try {
+    // Admin notification is sent first; a customer acknowledgement must never
+    // prevent the business from receiving the original enquiry.
+    const adminEmail = await resendSend({
+      from: "Balu Solutions Website <website@alerts.balusolutions.in>",
+      to: ["care@balusolutions.in"],
+      ...(email ? { reply_to: email } : {}),
+      subject: "New website enquiry" + (company ? " — " + company : ""),
+      html,
+      text
+    });
+
+    let customerAcknowledgementSent = false;
+    if (email) {
+      try {
+        const customerHtml = `<!doctype html><html><body style="font-family:Arial,sans-serif;color:#17211b;line-height:1.6">
+          <div style="max-width:600px;margin:auto;padding:24px">
+            <div style="font-size:22px;font-weight:700;color:#087a50">Balu Solutions</div>
+            <h2>Thank you for contacting us, ${safe(name)}.</h2>
+            <p>We have received your enquiry about FleetOS. Our team will review your requirements and get back to you shortly.</p>
+            <div style="background:#f1f7f3;border-radius:12px;padding:16px;margin:20px 0">
+              <strong>Your enquiry summary</strong>
+              <p style="margin:8px 0">Company: ${safe(company || "Not provided")}<br>
+              Fleet size: ${safe(fleetSize || "Not provided")}<br>
+              Interested plan: ${safe(plan || "Not sure yet")}</p>
+            </div>
+            <p>If you need to add anything, simply reply to this email or contact us at <a href="mailto:care@balusolutions.in">care@balusolutions.in</a>.</p>
+            <p>Regards,<br><strong>Balu Solutions Team</strong><br><a href="https://balusolutions.in">balusolutions.in</a></p>
+          </div>
+        </body></html>`;
+        const customerText = `Hi ${name},
+
+Thank you for contacting Balu Solutions. We have received your FleetOS enquiry and our team will review your requirements and get back to you shortly.
+
+Enquiry summary:
+Company: ${company || "Not provided"}
+Fleet size: ${fleetSize || "Not provided"}
+Interested plan: ${plan || "Not sure yet"}
+
+If you need to add anything, reply to this email or contact care@balusolutions.in.
+
+Regards,
+Balu Solutions Team
+https://balusolutions.in`;
+        await resendSend({
+          from: "Balu Solutions <website@alerts.balusolutions.in>",
+          to: [email],
+          reply_to: "care@balusolutions.in",
+          subject: "We received your FleetOS enquiry",
+          html: customerHtml,
+          text: customerText
+        });
+        customerAcknowledgementSent = true;
+      } catch (ackError) {
+        // Preserve the successfully delivered admin enquiry; log the failed
+        // acknowledgement separately for diagnosis without exposing details.
+        console.error("Customer acknowledgement failed:", ackError);
+      }
+    }
+
+    return res.status(200).json({
+      ok: true,
+      id: adminEmail.id,
+      customerAcknowledgementSent
+    });
   } catch (error) {
     console.error("Contact form error:", error);
     return res.status(502).json({ error: "We couldn't send your enquiry right now. Please try again." });
