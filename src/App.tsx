@@ -8,6 +8,7 @@ import {
 import { configProblem, configReady, supabase } from "./supabase";
 import type { Session } from "@supabase/supabase-js";
 import ProfileManager from "./ProfileManager";
+import MfaGate from "./MfaGate";
 const WorkspaceModules = lazy(() => import("./WorkspaceModules"));
 
 type Page = "Dashboard" | "Trips" | "Customers" | "Vehicles" | "Invoices" | "Payments" | "Expenses" | "Drivers" | "EMI Tracker" | "Settings";
@@ -71,6 +72,8 @@ function Login({onSignedIn}:{onSignedIn:(s:Session)=>void}) {
 
 function App() {
   const [session,setSession]=useState<Session|null>(null);
+  const [mfaVerified,setMfaVerified]=useState(false);
+  const handleMfaVerified=useCallback(()=>setMfaVerified(true),[]);
   const [loading,setLoading]=useState(true);
   const [page,setPage]=useState<Page>("Dashboard");
   const [mobileOpen,setMobileOpen]=useState(false);
@@ -157,9 +160,9 @@ function App() {
     else setMonthlyExpenses(expenseRes.data||[]);
     if (invoiceRes.error) setError(`Invoices: ${invoiceRes.error.message}`);
     else setDashboardInvoices(invoiceRes.data||[]);
-  },[session?.user?.id]);
+  },[session?.user?.id,mfaVerified]);
 
-  useEffect(()=>{ if(session) void loadWorkspace(); else {setCompany(null);setTrips([]);} },[session,loadWorkspace]);
+  useEffect(()=>{ if(session && mfaVerified) void loadWorkspace(); else {setCompany(null);setTrips([]);} },[session,mfaVerified,loadWorkspace]);
 
   const currentMonthTrips = trips.filter(t=>t.trip_date.slice(0,7)===today().slice(0,7));
   const monthRevenue = currentMonthTrips.reduce((sum,t)=>sum+Number(t.total_amount||0),0);
@@ -232,7 +235,7 @@ function App() {
     setToast("Trip deleted.");await loadWorkspace();
   }
   if(loading)return <div className="loading">Loading FleetOS…</div>;
-  if(!session)return <Login onSignedIn={setSession}/>;
+  if(!session)return <Login onSignedIn={setSession}/>;\n  if(!mfaVerified)return <MfaGate session={session} onVerified={handleMfaVerified} onSignOut={signOut}/>;
   const userEmail=session.user.email||"User";
   const companyName=company?.display_name||company?.legal_name||"Company workspace";
   const filteredTrips=trips.filter(t=>`${t.trip_name||""} ${t.route_description} ${t.customers?.name||""}`.toLowerCase().includes(search.toLowerCase()));
