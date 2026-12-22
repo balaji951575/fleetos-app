@@ -15,11 +15,28 @@
  const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
  const plans={starter:{monthly:1499,annual:14985},growth:{monthly:4499,annual:44985},business:{monthly:14999,annual:149985},enterprise:{monthly:null,annual:null}};
  let plan=new URLSearchParams(location.search).get("plan")||"growth";if(!plans[plan])plan="growth";
- let cycle="monthly",mode="signup",busy=false;
+ let cycle="monthly",mode=(new URLSearchParams(location.hash.slice(1)).get("type")==="recovery"||new URLSearchParams(location.search).get("type")==="recovery"?"reset":"signup"),busy=false;
  const $=id=>document.getElementById(id), money=n=>"₹"+Number(n).toLocaleString("en-IN");
  function message(text,type){$("message").className="signup-message "+type;$("message").textContent=text}
- function refresh(){document.querySelectorAll("[data-plan]").forEach(b=>b.classList.toggle("selected",b.dataset.plan===plan));document.querySelectorAll("[data-cycle]").forEach(b=>b.classList.toggle("selected",b.dataset.cycle===cycle));$("amount").textContent=plans[plan][cycle]===null?"Custom":money(plans[plan][cycle]);$("plansArea").classList.remove("hidden");$("passwordField").classList.remove("hidden");$("password").required=true;$("formTitle").textContent=mode==="signup"?"Create your account":"Welcome back";$("formSub").textContent=mode==="signup"?"Register your company and select a subscription.":"Sign in with your registered email and confirm your company details to continue onboarding.";$("submitBtn").textContent=busy?"Please wait…":mode==="signup"?"Create account & continue to payment →":"Sign in & continue →";$("switchArea").innerHTML=mode==="signup"?'Already registered? <button type="button" id="switchMode">Sign in</button>':'New to FleetOS? <button type="button" id="switchMode">Create account</button>'; $("switchMode").onclick=()=>{mode=mode==="signup"?"signin":"signup";$("message").className="signup-message";refresh()}}
- document.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>{plan=b.dataset.plan;refresh()});document.querySelectorAll("[data-cycle]").forEach(b=>b.onclick=()=>{cycle=b.dataset.cycle;refresh()});
+ function refresh(){
+  const reset=mode==="reset";
+  document.querySelectorAll("[data-plan]").forEach(b=>b.classList.toggle("selected",b.dataset.plan===plan));
+  document.querySelectorAll("[data-cycle]").forEach(b=>b.classList.toggle("selected",b.dataset.cycle===cycle));
+  $("amount").textContent=plans[plan][cycle]===null?"Custom":money(plans[plan][cycle]);
+  $("plansArea").classList.toggle("hidden",reset);
+  $("fullName").closest("label").classList.toggle("hidden",reset);
+  $("companyName").closest("label").classList.toggle("hidden",reset);
+  document.querySelector(".two").classList.toggle("hidden",reset);
+  $("fullName").required=!reset;$("companyName").required=!reset;$("phone").required=!reset;$("email").required=!reset;
+  $("passwordField").classList.remove("hidden");$("passwordField").querySelector("span").textContent=reset?"New password":"Password";
+  $("password").placeholder=reset?"Create a new password":"At least 8 characters";$("password").required=true;
+  $("formTitle").textContent=reset?"Set your FleetOS password":mode==="signup"?"Create your account":"Welcome back";
+  $("formSub").textContent=reset?"Choose a new password to finish activating your FleetOS login.":mode==="signup"?"Register your company and select a subscription.":"Sign in with your registered email and confirm your company details to continue onboarding.";
+  $("submitBtn").textContent=busy?"Please wait…":reset?"Save new password":mode==="signup"?"Create account & continue to payment →":"Sign in & continue →";
+  $("switchArea").classList.toggle("hidden",reset);
+  if(!reset){$("switchArea").innerHTML=mode==="signup"?'Already registered? <button type="button" id="switchMode">Sign in</button>':'New to FleetOS? <button type="button" id="switchMode">Create account</button>'; $("switchMode").onclick=()=>{mode=mode==="signup"?"signin":"signup";$("message").className="signup-message";refresh()}}
+}
+ client.auth.onAuthStateChange((event)=>{if(event==="PASSWORD_RECOVERY"){mode="reset";refresh()}});\n document.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>{plan=b.dataset.plan;refresh()});document.querySelectorAll("[data-cycle]").forEach(b=>b.onclick=()=>{cycle=b.dataset.cycle;refresh()});
  $("switchMode").onclick=()=>{mode="signin";refresh()};
  async function continueToPayment(user){
   if(plan==="enterprise"){message("Enterprise plans require a custom proposal. Please use the Contact Sales page and our team will assist you.","success");return}
