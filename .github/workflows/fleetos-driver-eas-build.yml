@@ -41,6 +41,15 @@ jobs:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: npx eas-cli@latest init --non-interactive --force
 
+      - name: Configure FleetOS Supabase environment
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          npx eas-cli@latest env:set --name EXPO_PUBLIC_SUPABASE_URL --value https://pwjytyzhpzpoijpyglzx.supabase.co --environment preview --visibility plaintext --non-interactive
+          npx eas-cli@latest env:set --name EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY --value sb_publishable_hONuIggSinWpxwK1vgtajg_U7D0E5nY --environment preview --visibility plaintext --non-interactive
+          npx eas-cli@latest env:set --name EXPO_PUBLIC_SUPABASE_URL --value https://pwjytyzhpzpoijpyglzx.supabase.co --environment production --visibility plaintext --non-interactive
+          npx eas-cli@latest env:set --name EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY --value sb_publishable_hONuIggSinWpxwK1vgtajg_U7D0E5nY --environment production --visibility plaintext --non-interactive
+
       - name: Build Android app
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
