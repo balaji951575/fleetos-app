@@ -1,0 +1,56 @@
+name: FleetOS Driver Android EAS build
+
+on:
+  push:
+    branches: [feat/fleetos-driver-android]
+    paths:
+      - "driver-app/**"
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Build profile
+        required: true
+        type: choice
+        options:
+          - preview
+          - production
+
+permissions:
+  contents: read
+
+jobs:
+  android-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: driver-app
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Initialize or link EAS project
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: npx eas-cli@latest init --non-interactive --force
+
+      - name: Configure FleetOS Supabase environment
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          npx eas-cli@latest env:set --name EXPO_PUBLIC_SUPABASE_URL --value https://pwjytyzhpzpoijpyglzx.supabase.co --environment preview --visibility plaintext --non-interactive
+          npx eas-cli@latest env:set --name EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY --value sb_publishable_hONuIggSinWpxwK1vgtajg_U7D0E5nY --environment preview --visibility plaintext --non-interactive
+          npx eas-cli@latest env:set --name EXPO_PUBLIC_SUPABASE_URL --value https://pwjytyzhpzpoijpyglzx.supabase.co --environment production --visibility plaintext --non-interactive
+          npx eas-cli@latest env:set --name EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY --value sb_publishable_hONuIggSinWpxwK1vgtajg_U7D0E5nY --environment production --visibility plaintext --non-interactive
+
+      - name: Build Android app
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: npx eas-cli@latest build --platform android --profile "${{ inputs.profile || 'preview' }}" --non-interactive --no-wait

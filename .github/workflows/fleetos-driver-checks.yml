@@ -1,0 +1,24 @@
+name: FleetOS Driver Android checks
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "driver-app/**"
+  push:
+    branches: [feat/fleetos-driver-android]
+    paths:
+      - "driver-app/**"
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: driver-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npx expo install --check
+      - run: npx tsc --noEmit
