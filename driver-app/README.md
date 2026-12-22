@@ -42,3 +42,6 @@ The app signs in with email/password, then requires TOTP MFA. It resolves the al
 - Submit to an internal/closed Play test before requesting production access.
 
 Do not upload this app to production until the RLS and MFA tests pass.
+
+
+Supabase production project configuration is provisioned automatically in the EAS preview and production environments by the GitHub Android build workflow.
