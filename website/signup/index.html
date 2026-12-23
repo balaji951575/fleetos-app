@@ -27,7 +27,8 @@
    $("companyName").closest("label").classList.toggle("hidden",!signup);
    document.querySelector(".two").classList.toggle("hidden",choose||reset);
    $("phone").closest("label").classList.toggle("hidden",!signup);
-   $("passwordField").classList.toggle("hidden",choose);\n   $("forgotPassword").classList.toggle("hidden",!signin);
+   $("passwordField").classList.toggle("hidden",choose);
+   $("forgotPassword").classList.toggle("hidden",!signin);
    $("plansArea").classList.toggle("hidden",!(signup||choose));
    $("resendVerification").classList.toggle("hidden",true);
    $("fullName").required=signup;$("companyName").required=signup;$("phone").required=signup;
