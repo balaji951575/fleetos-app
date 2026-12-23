@@ -64,7 +64,12 @@
    if(plan==="enterprise"){message("Enterprise plans are arranged through our sales team. Please contact us for a custom proposal.","success");return}
    const meta=currentUser?.user_metadata||{};
    const {data,error}=await client.functions.invoke("fleetos-onboarding",{body:{action:"create-order",full_name:meta.full_name||$("fullName").value.trim(),company_name:meta.company_name||$("companyName").value.trim(),phone:meta.phone||$("phone").value.trim(),plan_code:plan,billing_cycle:cycle}});
-   if(error)throw error;if(!data||!data.payment_session_id)throw new Error(data?.error||"Could not create your secure payment session.");
+   if(error){
+     let detail=error.message||"Unable to start payment.";
+     try{const response=error.context;if(response&&typeof response.clone==="function"){const payload=await response.clone().json();detail=payload.error||payload.message||detail}}catch(_){}
+     throw new Error(detail);
+   }
+   if(!data||!data.payment_session_id)throw new Error(data?.error||"Could not create your secure payment session.");
    const cf=Cashfree({mode:data.environment==="production"?"production":"sandbox"});
    await cf.checkout({paymentSessionId:data.payment_session_id,redirectTarget:"_self"});
  }
