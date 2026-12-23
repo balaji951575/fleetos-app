@@ -26,15 +26,24 @@
  function setStage(next){
    stage=next;clearMessage();
    const signup=stage==="signup",signin=stage==="signin",choose=stage==="plan",reset=stage==="reset";
-   $("fullName").closest("label").classList.toggle("hidden",!signup);
-   $("companyName").closest("label").classList.toggle("hidden",!signup);
-   document.querySelector(".two").classList.toggle("hidden",choose||reset);
-   $("phone").closest("label").classList.toggle("hidden",!signup);
+   const meta=currentUser?.user_metadata||{};
+   const needName=choose&&!String(meta.full_name||"").trim();
+   const needCompany=choose&&!String(meta.company_name||"").trim();
+   const needPhone=choose&&!String(meta.phone||"").trim();
+   if(choose){
+     if(needName&&$("fullName").value.trim()==="")$("fullName").value=String(meta.full_name||"");
+     if(needCompany&&$("companyName").value.trim()==="")$("companyName").value=String(meta.company_name||"");
+     if(needPhone&&$("phone").value.trim()==="")$("phone").value=String(meta.phone||"");
+   }
+   $("fullName").closest("label").classList.toggle("hidden",!signup&&!needName);
+   $("companyName").closest("label").classList.toggle("hidden",!signup&&!needCompany);
+   document.querySelector(".two").classList.toggle("hidden",reset||(!signup&&!needName&&!needCompany));
+   $("phone").closest("label").classList.toggle("hidden",!signup&&!needPhone);
    $("passwordField").classList.toggle("hidden",choose);$("confirmPasswordField").classList.toggle("hidden",!reset);$("confirmPassword").required=reset;
    $("forgotPassword").classList.toggle("hidden",!signin);
    $("plansArea").classList.toggle("hidden",!(signup||choose));
    $("resendVerification").classList.toggle("hidden",true);
-   $("fullName").required=signup;$("companyName").required=signup;$("phone").required=signup;
+   $("fullName").required=signup||needName;$("companyName").required=signup||needCompany;$("phone").required=signup||needPhone;
    $("email").required=signup||signin;$("password").required=!choose;$("password").autocomplete=reset?"new-password":signin?"current-password":"new-password";$("password").value="";$("confirmPassword").value="";document.querySelectorAll(".password-toggle").forEach(b=>{const input=$(b.dataset.toggle);input.type="password";b.textContent="Show";b.setAttribute("aria-label",b.dataset.toggle==="password"?"Show password":"Show confirmation password")});
    $("email").readOnly=choose;$("password").readOnly=choose;
    $("formTitle").textContent=signup?"Create your FleetOS account":signin?"Welcome back":choose?"Choose your FleetOS plan":"Set your FleetOS password";
