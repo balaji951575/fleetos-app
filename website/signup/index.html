@@ -171,10 +171,12 @@
    checkPayment();
  }
  else if(params.get("retry")==="1"){
-   const {data}=await client.auth.getSession();
-   currentUser=data?.session?.user||null;
-   if(currentUser){$("email").value=currentUser.email||"";const savedPlan=currentUser.user_metadata?.plan_code;if(savedPlan&&plans[savedPlan])plan=savedPlan;cycle=currentUser.user_metadata?.billing_cycle==="annual"?"annual":"monthly";setStage("plan");message("Choose or confirm your subscription and retry payment securely.","success")}
-   else{setStage("signin");message("Sign in to return to your subscription and retry payment.","success")}
+   client.auth.getSession().then(({data,error})=>{
+     if(error)throw error;
+     currentUser=data?.session?.user||null;
+     if(currentUser){$("email").value=currentUser.email||"";const savedPlan=currentUser.user_metadata?.plan_code;if(savedPlan&&plans[savedPlan])plan=savedPlan;cycle=currentUser.user_metadata?.billing_cycle==="annual"?"annual":"monthly";setStage("plan");message("Choose or confirm your subscription and retry payment securely.","success")}
+     else{setStage("signin");message("Sign in to return to your subscription and retry payment.","success")}
+   }).catch(error=>{setStage("signin");message(error.message||"Please sign in to retry payment.","error")});
  }
  else if(params.get("type")==="recovery"||new URLSearchParams(location.hash.slice(1)).get("type")==="recovery"||params.has("code")){setStage("reset");message("You are returning from the secure password reset link. Enter your new password below.","success")}
  else{setStage("signup")}
