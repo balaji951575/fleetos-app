@@ -135,18 +135,46 @@
  const params=new URLSearchParams(location.search);
  if(params.get("verified")==="1"){setStage("signin");message("Email verified successfully! Sign in below to continue to your plan selection.","success")}
  else if(params.get("payment")==="return"){
-   document.querySelector(".signup-layout").innerHTML=`
-   <section class="signup-copy"><span class="signup-kicker">FLEETOS · PAYMENT RECEIVED</span><h1>Welcome to<br><em>FleetOS.</em></h1><p>Your subscription payment has been submitted successfully. We're preparing your workspace.</p></section>
-   <section class="signup-card" style="text-align:center">
-     <div style="width:72px;height:72px;margin:4px auto 20px;border-radius:50%;display:grid;place-items:center;background:#123e2b;color:#6be6a7;font-size:36px;font-weight:900">✓</div>
-     <span class="signup-kicker">THANK YOU FOR CHOOSING FLEETOS</span>
-     <h2 style="font-size:28px;margin:14px 0">Payment completed!</h2>
-     <p style="color:#b5c9bc;line-height:1.8;font-size:14px">Your workspace activation is in progress. Our team will verify your payment and activate your workspace within <b style="color:#6be6a7">1 hour</b>.</p>
-     <div class="plan-summary" style="text-align:left;margin:22px 0"><b>What happens next?</b><br>1. We verify your payment.<br>2. Your owner and driver portals are activated.<br>3. You'll receive a welcome email with portal links and a step-by-step workspace guide.</div>
-     <p style="color:#8fa397;font-size:12px;line-height:1.7">Please check your inbox (and Spam folder). You don't need to register or pay again.</p>
-     <a href="https://balusolutions.in" class="signup-submit" style="display:block;text-decoration:none">Back to Balu Solutions</a>
-     <div class="signup-foot">FleetOS by Balu Solutions · Thank you for your trust</div>
-   </section>`;
+   const orderId=params.get("order_id")||"";
+   const showPaymentState=(state)=>{
+     const success=state==="success",failed=state==="failed";
+     const layout=document.querySelector(".signup-layout");
+     layout.innerHTML=success?`
+       <section class="signup-copy"><span class="signup-kicker">FLEETOS · PAYMENT VERIFIED</span><h1>Welcome to<br><em>FleetOS.</em></h1><p>Your payment has been confirmed by our payment provider. We're preparing your workspace.</p></section>
+       <section class="signup-card" style="text-align:center"><div style="width:72px;height:72px;margin:4px auto 20px;border-radius:50%;display:grid;place-items:center;background:#123e2b;color:#6be6a7;font-size:36px;font-weight:900">✓</div><span class="signup-kicker">THANK YOU FOR CHOOSING FLEETOS</span><h2 style="font-size:28px;margin:14px 0">Payment successful!</h2><p style="color:#b5c9bc;line-height:1.8;font-size:14px">Your payment is verified. Our team will activate your workspace within <b style="color:#6be6a7">1 hour</b>.</p><div class="plan-summary" style="text-align:left;margin:22px 0"><b>What happens next?</b><br>1. Our team completes the activation review.<br>2. Your owner and driver portals are enabled.<br>3. You'll receive a welcome email with portal links and a step-by-step workspace guide.</div><p style="color:#8fa397;font-size:12px;line-height:1.7">You don't need to register or pay again. Please check your inbox (and Spam folder).</p><a href="https://balusolutions.in" class="signup-submit" style="display:block;text-decoration:none">Back to Balu Solutions</a><div class="signup-foot">FleetOS by Balu Solutions · Thank you for your trust</div></section>`
+     :failed?`
+       <section class="signup-copy"><span class="signup-kicker">FLEETOS · PAYMENT NOT COMPLETED</span><h1>Let's try<br><em>again.</em></h1><p>Your payment wasn't completed. No subscription activation has been confirmed for this attempt.</p></section>
+       <section class="signup-card" style="text-align:center"><div style="width:72px;height:72px;margin:4px auto 20px;border-radius:50%;display:grid;place-items:center;background:#3a1c1c;color:#ff9b9b;font-size:36px;font-weight:900">!</div><span class="signup-kicker">PAYMENT UNSUCCESSFUL</span><h2 style="font-size:28px;margin:14px 0">Payment failed</h2><p style="color:#b5c9bc;line-height:1.8;font-size:14px">Your payment could not be completed. You can return to your subscription page and retry securely. If money was debited, please wait for the bank/payment provider to reverse it before retrying.</p><a href="/signup/?retry=1" class="signup-submit" style="display:block;text-decoration:none">Retry payment →</a><div class="signup-foot">If you need help, contact FleetOS support.</div></section>`
+     :`
+       <section class="signup-copy"><span class="signup-kicker">FLEETOS · SECURE CHECKOUT</span><h1>Verifying your<br><em>payment.</em></h1><p>Please keep this page open while Cashfree confirms the transaction. Your workspace will not be marked paid until confirmation is received.</p></section>
+       <section class="signup-card" style="text-align:center"><div style="width:72px;height:72px;margin:4px auto 20px;border-radius:50%;display:grid;place-items:center;background:#123e2b;color:#6be6a7;font-size:30px"><span style="animation:stageIn .8s infinite alternate">◌</span></div><span class="signup-kicker">PAYMENT STATUS CHECK</span><h2 style="font-size:26px;margin:14px 0">Payment in progress</h2><p id="paymentProgressText" style="color:#b5c9bc;line-height:1.8;font-size:14px">Waiting for secure confirmation from Cashfree…</p><div class="plan-summary" style="text-align:left;margin:22px 0"><b>What we're doing</b><br>• Checking your transaction securely.<br>• Confirming the payment status with Cashfree.<br>• Showing the next step as soon as the status is final.</div><p style="color:#8fa397;font-size:12px;line-height:1.7">Please don't refresh repeatedly or start another payment while verification is in progress.</p><div class="signup-foot">FleetOS by Balu Solutions</div></section>`;
+   };
+   showPaymentState("pending");
+   let checks=0,stopped=false;
+   const checkPayment=async()=>{
+     if(stopped||!orderId){const t=document.getElementById("paymentProgressText");if(t)t.textContent="We couldn't read the payment reference. Please contact FleetOS support before retrying.";return}
+     try{
+       const {data,error}=await client.functions.invoke("fleetos-payment-status",{body:{order_id:orderId}});
+       if(error)throw error;
+       if(data?.status==="success"){stopped=true;showPaymentState("success");return}
+       if(data?.status==="failed"){stopped=true;showPaymentState("failed");return}
+       checks++;
+       const t=document.getElementById("paymentProgressText");
+       if(t)t.textContent=checks>10?"Cashfree is still processing the transaction. Please keep this page open; we'll update it automatically.":"Your transaction is being verified securely. This can take a few moments…";
+     }catch(err){
+       checks++;
+       const t=document.getElementById("paymentProgressText");
+       if(t)t.textContent="We're still waiting for a secure payment confirmation. Please keep this page open; no payment success has been assumed.";
+     }
+     if(!stopped)setTimeout(checkPayment,3000);
+   };
+   checkPayment();
+ }
+ else if(params.get("retry")==="1"){
+   const {data}=await client.auth.getSession();
+   currentUser=data?.session?.user||null;
+   if(currentUser){$("email").value=currentUser.email||"";const savedPlan=currentUser.user_metadata?.plan_code;if(savedPlan&&plans[savedPlan])plan=savedPlan;cycle=currentUser.user_metadata?.billing_cycle==="annual"?"annual":"monthly";setStage("plan");message("Choose or confirm your subscription and retry payment securely.","success")}
+   else{setStage("signin");message("Sign in to return to your subscription and retry payment.","success")}
  }
  else if(params.get("type")==="recovery"||new URLSearchParams(location.hash.slice(1)).get("type")==="recovery"||params.has("code")){setStage("reset");message("You are returning from the secure password reset link. Enter your new password below.","success")}
  else{setStage("signup")}
