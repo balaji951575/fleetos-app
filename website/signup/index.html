@@ -72,7 +72,21 @@
  async function continueToPayment(){
    if(plan==="enterprise"){message("Enterprise plans are arranged through our sales team. Please contact us for a custom proposal.","success");return}
    const meta=currentUser?.user_metadata||{};
-   const {data,error}=await client.functions.invoke("fleetos-onboarding",{body:{action:"create-order",full_name:meta.full_name||$("fullName").value.trim(),company_name:meta.company_name||$("companyName").value.trim(),phone:meta.phone||$("phone").value.trim(),plan_code:plan,billing_cycle:cycle}});
+   const registration={
+     full_name:String(meta.full_name||$("fullName").value||"").trim(),
+     company_name:String(meta.company_name||$("companyName").value||"").trim(),
+     phone:String(meta.phone||$("phone").value||"").trim()
+   };
+   if(!registration.full_name||!registration.company_name||!registration.phone){
+     throw new Error("Please complete the missing registration details. We'll save them to your account so you won't need to enter them again.");
+   }
+   // Persist any missing legacy account details once, before creating the payment order.
+   if(!meta.full_name||!meta.company_name||!meta.phone){
+     const {data:updated,error:updateError}=await client.auth.updateUser({data:{...meta,...registration}});
+     if(updateError)throw new Error("We couldn't save your registration details: "+updateError.message);
+     currentUser=updated.user;
+   }
+   const {data,error}=await client.functions.invoke("fleetos-onboarding",{body:{action:"create-order",...registration,plan_code:plan,billing_cycle:cycle}});
    if(error){
      let detail=error.message||"Unable to start payment.";
      try{const response=error.context;if(response&&typeof response.clone==="function"){const payload=await response.clone().json();detail=payload.error||payload.message||detail}}catch(_){}
