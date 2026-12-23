@@ -35,7 +35,7 @@
    $("plansArea").classList.toggle("hidden",!(signup||choose));
    $("resendVerification").classList.toggle("hidden",true);
    $("fullName").required=signup;$("companyName").required=signup;$("phone").required=signup;
-   $("email").required=!choose;$("password").required=!choose;$("password").autocomplete=reset?"new-password":signin?"current-password":"new-password";$("password").value="";$("confirmPassword").value="";document.querySelectorAll(".password-toggle").forEach(b=>{const input=$(b.dataset.toggle);input.type="password";b.textContent="Show";b.setAttribute("aria-label",b.dataset.toggle==="password"?"Show password":"Show confirmation password")});
+   $("email").required=signup||signin;$("password").required=!choose;$("password").autocomplete=reset?"new-password":signin?"current-password":"new-password";$("password").value="";$("confirmPassword").value="";document.querySelectorAll(".password-toggle").forEach(b=>{const input=$(b.dataset.toggle);input.type="password";b.textContent="Show";b.setAttribute("aria-label",b.dataset.toggle==="password"?"Show password":"Show confirmation password")});
    $("email").readOnly=choose;$("password").readOnly=choose;
    $("formTitle").textContent=signup?"Create your FleetOS account":signin?"Welcome back":choose?"Choose your FleetOS plan":"Set your FleetOS password";
    $("formSub").textContent=signup?"Create your login first. We'll email you a secure verification link.":signin?"Sign in with the email address and password you registered with.":choose?"Your account is verified. Select a subscription to continue to secure payment.":"Choose a new password to finish activating your FleetOS login.";
