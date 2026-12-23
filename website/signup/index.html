@@ -25,7 +25,8 @@
    const signup=stage==="signup",signin=stage==="signin",choose=stage==="plan",reset=stage==="reset";
    $("fullName").closest("label").classList.toggle("hidden",!signup);
    $("companyName").closest("label").classList.toggle("hidden",!signup);
-   document.querySelector(".two").classList.toggle("hidden",choose||reset);\n   $("phone").closest("label").classList.toggle("hidden",!signup);
+   document.querySelector(".two").classList.toggle("hidden",choose||reset);
+   $("phone").closest("label").classList.toggle("hidden",!signup);
    $("passwordField").classList.toggle("hidden",choose);
    $("plansArea").classList.toggle("hidden",!choose);
    $("resendVerification").classList.toggle("hidden",true);
