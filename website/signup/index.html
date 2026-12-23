@@ -28,7 +28,7 @@
    document.querySelector(".two").classList.toggle("hidden",choose||reset);
    $("phone").closest("label").classList.toggle("hidden",!signup);
    $("passwordField").classList.toggle("hidden",choose);
-   $("plansArea").classList.toggle("hidden",!choose);
+   $("plansArea").classList.toggle("hidden",!(signup||choose));
    $("resendVerification").classList.toggle("hidden",true);
    $("fullName").required=signup;$("companyName").required=signup;$("phone").required=signup;
    $("email").required=!choose;$("password").required=!choose;
@@ -69,7 +69,7 @@
    e.preventDefault();if(busy)return;busy=true;$("submitBtn").disabled=true;clearMessage();
    try{
      if(stage==="signup"){
-       const {data,error}=await client.auth.signUp({email:$("email").value.trim(),password:$("password").value,options:{data:{full_name:$("fullName").value.trim(),company_name:$("companyName").value.trim(),phone:$("phone").value.trim()},emailRedirectTo:VERIFY_REDIRECT}});
+       const {data,error}=await client.auth.signUp({email:$("email").value.trim(),password:$("password").value,options:{data:{full_name:$("fullName").value.trim(),company_name:$("companyName").value.trim(),phone:$("phone").value.trim(),plan_code:plan,billing_cycle:cycle},emailRedirectTo:VERIFY_REDIRECT}});
        if(error)throw error;
        if(!data.session){setStage("signin");$("email").value=$("email").value.trim();$("resendVerification").classList.remove("hidden");message("Account created. Please verify your email using the link we sent. After verification, sign in here to select your plan and pay.","success");return}
        currentUser=data.user;setStage("plan");message("Your account is ready. Choose a plan to continue.","success");return;
