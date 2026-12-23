@@ -49,7 +49,7 @@
  try{
   let user;
   if(mode==="signup"){
-   const {data,error}=await client.auth.signUp({email:$("email").value.trim(),password:$("password").value,options:{data:{full_name:$("fullName").value.trim(),phone:$("phone").value.trim()},emailRedirectTo:"https://balusolutions.in/signup/"}});
+   const {data,error}=await client.auth.signUp({email:$("email").value.trim(),password:$("password").value,options:{data:{full_name:$("fullName").value.trim(),phone:$("phone").value.trim()},emailRedirectTo:"https://fleetos-public-website-preview-git-web-e46e35-balaji951575-9817.vercel.app/signup/?verified=1"}});
    if(error)throw error;user=data.user;
    if(!data.session){message("Your account has been created. Please verify your email using the link we sent, then return here and sign in to continue with payment. Your selected plan is "+plan.charAt(0).toUpperCase()+plan.slice(1)+".","success");mode="signin";refresh();return}
   }else{
@@ -61,7 +61,7 @@
  }catch(err){message(err?.message||"Unable to continue. Please try again.","error")}
  finally{busy=false;$("submitBtn").disabled=false;refresh()}
  };
- const params=new URLSearchParams(location.search);if(params.get("payment")==="return"){message("We are checking your Cashfree payment. Please wait for the payment confirmation email. Your workspace will remain pending until our team activates it.","success")}
+ const params=new URLSearchParams(location.search);if(params.get("verified")==="1"){message("Email verified successfully! Your FleetOS account is confirmed. Please sign in below to continue with your company details and Cashfree Sandbox payment.","success");mode="signin";refresh()}if(params.get("payment")==="return"){message("We are checking your Cashfree payment. Please wait for the payment confirmation email. Your workspace will remain pending until our team activates it.","success")}
  refresh();
 })();
 </script></body></html>
