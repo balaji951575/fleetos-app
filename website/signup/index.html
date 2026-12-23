@@ -37,7 +37,7 @@
    }
    $("fullName").closest("label").classList.toggle("hidden",!signup&&!needName);
    $("companyName").closest("label").classList.toggle("hidden",!signup&&!needCompany);
-   document.querySelector(".two").classList.toggle("hidden",reset||(!signup&&!needName&&!needCompany));
+   document.querySelector(".two").classList.toggle("hidden",reset||(choose&&!needPhone));
    $("phone").closest("label").classList.toggle("hidden",!signup&&!needPhone);
    $("passwordField").classList.toggle("hidden",choose);$("confirmPasswordField").classList.toggle("hidden",!reset);$("confirmPassword").required=reset;
    $("forgotPassword").classList.toggle("hidden",!signin);
