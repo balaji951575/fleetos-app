@@ -36,7 +36,8 @@
   $("switchArea").classList.toggle("hidden",reset);
   if(!reset){$("switchArea").innerHTML=mode==="signup"?'Already registered? <button type="button" id="switchMode">Sign in</button>':'New to FleetOS? <button type="button" id="switchMode">Create account</button>'; $("switchMode").onclick=()=>{mode=mode==="signup"?"signin":"signup";$("message").className="signup-message";refresh()}}
 }
- client.auth.onAuthStateChange((event)=>{if(event==="PASSWORD_RECOVERY"){mode="reset";refresh()}});\n document.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>{plan=b.dataset.plan;refresh()});document.querySelectorAll("[data-cycle]").forEach(b=>b.onclick=()=>{cycle=b.dataset.cycle;refresh()});
+ client.auth.onAuthStateChange((event)=>{if(event==="PASSWORD_RECOVERY"){mode="reset";refresh()}});
+ document.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>{plan=b.dataset.plan;refresh()});document.querySelectorAll("[data-cycle]").forEach(b=>b.onclick=()=>{cycle=b.dataset.cycle;refresh()});
  $("switchMode").onclick=()=>{mode="signin";refresh()};
  async function continueToPayment(user){
   if(plan==="enterprise"){message("Enterprise plans require a custom proposal. Please use the Contact Sales page and our team will assist you.","success");return}
