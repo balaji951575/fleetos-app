@@ -158,9 +158,11 @@
        if(error)throw error;
        if(data?.status==="success"){stopped=true;showPaymentState("success");return}
        if(data?.status==="failed"){stopped=true;showPaymentState("failed");return}
+       if(data?.status==="verification_error"){stopped=true;const t=document.getElementById("paymentProgressText");if(t)t.textContent="We couldn't automatically verify this payment. Please do not pay again. Contact FleetOS support with order reference "+orderId+" so we can reconcile it safely.";const h=document.querySelector(".signup-card h2");if(h)h.textContent="Verification needs attention";return}
        checks++;
        const t=document.getElementById("paymentProgressText");
        if(t)t.textContent=checks>10?"Cashfree is still processing the transaction. Please keep this page open; we'll update it automatically.":"Your transaction is being verified securely. This can take a few moments…";
+       if(checks>=45){stopped=true;if(t)t.textContent="Automatic verification is taking longer than expected. Do not pay again. Contact FleetOS support with order reference "+orderId+".";const h=document.querySelector(".signup-card h2");if(h)h.textContent="Verification is delayed";return}
      }catch(err){
        checks++;
        const t=document.getElementById("paymentProgressText");
