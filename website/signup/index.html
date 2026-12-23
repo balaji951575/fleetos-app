@@ -17,7 +17,7 @@
  const $=id=>document.getElementById(id), money=n=>"₹"+Number(n).toLocaleString("en-IN");
  let plan=new URLSearchParams(location.search).get("plan")||"starter";if(!plans[plan])plan="starter";
  let cycle="monthly",stage="signup",busy=false,currentUser=null;
- const VERIFY_REDIRECT="https://fleetos-public-website-preview-git-web-e46e35-balaji951575-9817.vercel.app/signup/?verified=1";
+ const AUTH_CALLBACK="https://fleetos-public-website-preview-git-web-e46e35-balaji951575-9817.vercel.app/signup/";\n const VERIFY_REDIRECT=AUTH_CALLBACK+"?verified=1";\n const RESET_REDIRECT=AUTH_CALLBACK+"?type=recovery";
  function message(text,type){$("message").className="signup-message "+type;$("message").textContent=text}
  function clearMessage(){$("message").className="signup-message";$("message").textContent=""}
  function setStage(next){
@@ -54,7 +54,7 @@
  }
  document.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>{plan=b.dataset.plan;refreshPlans()});
  document.querySelectorAll("[data-cycle]").forEach(b=>b.onclick=()=>{cycle=b.dataset.cycle;refreshPlans()});
- $("forgotPassword").onclick=async()=>{const email=$("email").value.trim();if(!email){message("Enter your registered email address first, then choose Forgot password.","error");$("email").focus();return}const b=$("forgotPassword");b.disabled=true;b.textContent="Sending reset link…";try{const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:"https://fleetos-public-website-preview-git-web-e46e35-balaji951575-9817.vercel.app/signup/?type=recovery"});if(error)throw error;message("If this email is registered, a password reset link has been sent. Check your Inbox, Spam and Promotions folders.","success")}catch(e){message(e.message||"Unable to send the password reset email.","error")}finally{b.disabled=false;b.textContent="Forgot password?"}};
+ $("forgotPassword").onclick=async()=>{const email=$("email").value.trim();if(!email){message("Enter your registered email address first, then choose Forgot password.","error");$("email").focus();return}const b=$("forgotPassword");b.disabled=true;b.textContent="Sending reset link…";try{const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:RESET_REDIRECT});if(error)throw error;message("If this email is registered, a password reset link has been sent. Check your Inbox, Spam and Promotions folders.","success")}catch(e){message(e.message||"Unable to send the password reset email.","error")}finally{b.disabled=false;b.textContent="Forgot password?"}};
  $("resendVerification").onclick=async()=>{const email=$("email").value.trim();const b=$("resendVerification");b.disabled=true;b.textContent="Sending…";try{const {error}=await client.auth.resend({type:"signup",email,options:{emailRedirectTo:VERIFY_REDIRECT}});if(error)throw error;message("If this account still needs verification, a new email has been requested. Check Inbox, Spam and Promotions.","success")}catch(e){message(e.message||"Unable to resend verification email.","error")}finally{b.disabled=false;b.textContent="Resend verification email"}};
  async function continueToPayment(){
    if(plan==="enterprise"){message("Enterprise plans are arranged through our sales team. Please contact us for a custom proposal.","success");return}
@@ -98,7 +98,7 @@
  const params=new URLSearchParams(location.search);
  if(params.get("verified")==="1"){setStage("signin");message("Email verified successfully! Sign in below to continue to your plan selection.","success")}
  else if(params.get("payment")==="return"){setStage("signin");message("Your payment is being verified. Your workspace remains pending until our team activates it.","success")}
- else if(location.hash.includes("type=recovery")){setStage("reset")}
+ else if(params.get("type")==="recovery"||new URLSearchParams(location.hash.slice(1)).get("type")==="recovery"||params.has("code")){setStage("reset");message("You are returning from the secure password reset link. Enter your new password below.","success")}
  else{setStage("signup")}
 })();
 </script></body></html>
