@@ -78,6 +78,8 @@
        const {data,error}=await client.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
        if(error){if(/email not confirmed/i.test(error.message||"")){$("resendVerification").classList.remove("hidden");message("Please verify your email before signing in. You can request a new verification email below.","error");return}throw error}
        currentUser=data.user;
+       const savedPlan=data.user.user_metadata?.plan_code;if(savedPlan&&plans[savedPlan])plan=savedPlan;
+       cycle=data.user.user_metadata?.billing_cycle==="annual"?"annual":"monthly";
        $("fullName").value=data.user.user_metadata?.full_name||"";
        $("companyName").value=data.user.user_metadata?.company_name||"";
        $("phone").value=data.user.user_metadata?.phone||"";
