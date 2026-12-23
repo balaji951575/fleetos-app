@@ -19,7 +19,7 @@
  let cycle="monthly",stage="signup",busy=false,currentUser=null;
  const AUTH_CALLBACK="https://fleetos-public-website-preview-git-web-e46e35-balaji951575-9817.vercel.app/signup/";
  const VERIFY_REDIRECT=AUTH_CALLBACK+"?verified=1";
- const RESET_REDIRECT=AUTH_CALLBACK+"?type=recovery";
+ const RESET_REDIRECT=AUTH_CALLBACK;
  function message(text,type){$("message").className="signup-message "+type;$("message").textContent=text}
  function clearMessage(){$("message").className="signup-message";$("message").textContent=""}
  function setStage(next){
