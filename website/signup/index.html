@@ -166,7 +166,7 @@
        const t=document.getElementById("paymentProgressText");
        if(t)t.textContent="We're still waiting for a secure payment confirmation. Please keep this page open; no payment success has been assumed.";
      }
-     if(!stopped)setTimeout(checkPayment,3000);
+     if(!stopped)setTimeout(checkPayment,checks<30?1000:2500);
    };
    checkPayment();
  }
