@@ -89,3 +89,17 @@
 .mfa-signout{display:block;margin:14px auto 0;background:none;border:0;color:#91a398;font-size:10px}.mfa-signout:hover{color:#fff}
 .mfa-card label{display:block;color:#b5c5ba;font-size:10px;margin-top:14px}.mfa-card label input{display:block;width:100%;height:44px;margin-top:7px;border:1px solid #293b30;border-radius:8px;padding:0 13px;background:#080f0b;color:#eff8f2;font-size:16px;letter-spacing:5px;text-align:center}
 @media(max-width:600px){.account-card{padding:18px}.account-form-grid{grid-template-columns:1fr}.account-card-head{align-items:flex-start;flex-wrap:wrap}.mfa-qr{width:165px;height:165px}}
+
+/* Admin account menu: always reachable from the top-right avatar */
+.profile-menu-wrap{position:relative;display:flex;align-items:center}
+.profile-menu-trigger{border:0;cursor:pointer;font:inherit}
+.profile-menu-backdrop{position:fixed;inset:0;z-index:39;background:transparent;border:0;padding:0}
+.profile-menu{position:absolute;right:0;top:calc(100% + 12px);z-index:40;width:244px;padding:9px;background:#101a14;border:1px solid #294334;border-radius:13px;box-shadow:0 18px 50px #0009}
+.profile-menu-user{padding:10px 11px 12px;border-bottom:1px solid var(--line);margin-bottom:6px;min-width:0}
+.profile-menu-user b,.profile-menu-user small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.profile-menu-user b{font-size:12px;color:#e9f7ee}.profile-menu-user small{font-size:10px;color:#84968b;margin-top:4px}
+.profile-menu>button{width:100%;display:flex;align-items:center;gap:10px;padding:11px;border:0;border-radius:8px;background:transparent;color:#c6d7cc;text-align:left;font-size:12px;cursor:pointer}
+.profile-menu>button:hover{background:#1a2c21;color:#eafff1}.profile-menu>button svg{color:#69dda1}
+.profile-menu>button.profile-menu-signout{color:#ffb5a9}.profile-menu>button.profile-menu-signout svg{color:#ff9d8e}
+.sidebar{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#294334 transparent}
+.sidebar-bottom{margin-top:auto;padding-top:12px;flex-shrink:0}
