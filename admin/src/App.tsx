@@ -31,7 +31,11 @@ function App(){
  const call=useCallback(async(action:string,extra:Record<string,unknown>={})=>{
   if(!supabase)throw new Error("Supabase environment is not configured.");
   const {data,error}=await supabase.functions.invoke("fleetos-superadmin",{body:{action,...extra}});
-  if(error)throw new Error(error.message);
+  if(error){
+   let detail=error.message||"Admin request failed";
+   try{const response=(error as any).context;if(response&&typeof response.clone==="function"){const payload=await response.clone().json();detail=payload.error||payload.message||detail;}}catch{}
+   throw new Error(detail);
+  }
   if(data?.error)throw new Error(data.error);
   return data;
  },[]);
