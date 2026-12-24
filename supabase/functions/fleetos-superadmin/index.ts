@@ -25,17 +25,54 @@ Deno.serve(async (req) => {
   const authClient = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: authData, error: authError } = await authClient.auth.getUser(token);
   if (authError || !authData.user) return json({ error: "Invalid or expired session" }, 401);
+  // getUser validates the JWT signature; enforce its verified AAL claim for every privileged admin API request.\n  let tokenClaims: Record<string, unknown> = {};\n  try { tokenClaims = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))); } catch { return json({ error: "Invalid session token" }, 401); }\n  if (tokenClaims.aal !== "aal2") return json({ error: "Two-factor authentication is required for administrator access" }, 403);
 
   // Authorization is read only from protected app_metadata, never user-editable user_metadata.
   const appMeta = authData.user.app_metadata || {};
-  const isSuperAdmin = appMeta.fleetos_superadmin === true ||
-    (Array.isArray(appMeta.roles) && appMeta.roles.includes("fleetos_superadmin"));
-  if (!isSuperAdmin) return json({ error: "Super Admin access is not enabled for this account" }, 403);
+  const isSuperAdmin = appMeta.fleetos_superadmin === true || (Array.isArray(appMeta.roles) && appMeta.roles.includes("fleetos_superadmin"));
+  const delegatedRole = appMeta.fleetos_admin_role === "platform_admin";
+  if (!isSuperAdmin && !delegatedRole) return json({ error: "Super Admin access is not enabled for this account" }, 403);
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   try {
     const body = await req.json().catch(() => ({}));
     const action = typeof body.action === "string" ? body.action : "";
+
+    if (action === "create_admin_user") {
+      if(!isSuperAdmin)return json({error:"Only the primary Super Admin can create delegated administrators"},403);
+      const email=String(body.email||"").trim().toLowerCase(),password=String(body.password||""),fullName=String(body.full_name||"").trim();
+      const permissions=Array.isArray(body.permissions)?body.permissions.filter((x:any)=>["workspaces.read","workspaces.manage","users.read","users.manage","operations.read","operations.manage","billing.read","billing.manage","enquiries.manage"].includes(String(x))):[];
+      if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||password.length<12||!fullName)return json({error:"Enter a valid email, name and password of at least 12 characters"},400);
+      const {data,error}=await admin.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{full_name:fullName},app_metadata:{fleetos_admin_role:"platform_admin",fleetos_permissions:permissions}});
+      if(error) return json({error:error.message},400);
+      return json({success:true,user:{id:data.user.id,email:data.user.email,full_name:fullName,permissions}});
+    }
+    if (action === "workspace_records") {
+      const companyId=String(body.company_id||""),table=String(body.table||"");
+      const allowed:Record<string,string>={customers:"id,name,contact_person,phone,email,gstin,status,created_at",vehicles:"id,vehicle_number,vehicle_type,make_model,ownership_type,vendor_name,capacity,registration_date,insurance_expiry,fitness_expiry,permit_expiry,puc_expiry,road_tax_expiry,national_permit_expiry,status,notes,created_at",drivers:"id,full_name,phone,email,licence_number,licence_expiry,assigned_vehicle_id,status,notes,created_at",trips:"id,trip_date,end_date,trip_name,route_description,vehicle_id,driver_id,customer_id,opening_kms,closing_kms,total_kms,start_time,end_time,fixed_trip_amount,rate_per_km,overtime_applicable,overtime_hours,additional_charges,deductions,total_amount,status,notes,created_at",invoices:"id,customer_id,invoice_number,invoice_date,due_date,subtotal,tax_amount,discount_amount,total_amount,status,gst_type,gst_rate,trip_name,notes,created_at",payments:"id,invoice_id,customer_id,payment_date,amount,mode,reference_number,notes,created_at"};
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(companyId)||!allowed[table])return json({error:"Invalid workspace or record type"},400);
+      if(!isSuperAdmin&&!((appMeta.fleetos_permissions||[]).includes("operations.read")||(appMeta.fleetos_permissions||[]).includes("operations.manage")))return json({error:"Missing operations permission"},403);
+      const {data,error}=await admin.from(table).select(allowed[table]).eq("company_id",companyId).order("created_at",{ascending:false}).limit(1000);
+      if(error)throw error;
+      return json({records:data||[]});
+    }
+    if (action === "create_workspace_record" || action === "update_workspace_record") {
+      const companyId=String(body.company_id||""),table=String(body.table||""),payload=body.record&&typeof body.record==="object"?body.record:{};
+      const writable:Record<string,string[]>={customers:["name","contact_person","phone","email","gstin","billing_address","status"],vehicles:["vehicle_number","vehicle_type","make_model","ownership_type","vendor_name","capacity","registration_date","insurance_expiry","fitness_expiry","permit_expiry","puc_expiry","road_tax_expiry","national_permit_expiry","status","notes","documents"],drivers:["full_name","phone","email","licence_number","licence_expiry","assigned_vehicle_id","status","notes"],trips:["trip_date","end_date","trip_name","route_description","vehicle_id","driver_id","customer_id","opening_kms","closing_kms","total_kms","start_time","end_time","fixed_trip_amount","rate_per_km","overtime_applicable","overtime_hours","additional_charges","deductions","total_amount","status","notes"],invoices:["customer_id","invoice_number","invoice_date","due_date","subtotal","tax_amount","discount_amount","total_amount","status","gst_type","gst_rate","trip_name","notes"],payments:["invoice_id","customer_id","payment_date","amount","mode","reference_number","notes"]};
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(companyId)||!writable[table])return json({error:"Invalid workspace or record type"},400);
+      if(!isSuperAdmin&&!((appMeta.fleetos_permissions||[]).includes("operations.manage")))return json({error:"Missing operations management permission"},403);
+      const clean:Record<string,unknown>={company_id:companyId,updated_at:new Date().toISOString()};
+      for(const key of writable[table])if(Object.prototype.hasOwnProperty.call(payload,key))clean[key]=payload[key];
+      if(action==="create_workspace_record"){
+        if(table==="customers"&&!clean.name||table==="vehicles"&&!clean.vehicle_number||table==="drivers"&&!clean.full_name||table==="trips"&&(!clean.trip_date||!clean.route_description)||table==="invoices"&&(!clean.customer_id||!clean.invoice_number))return json({error:"Required fields are missing"},400);
+        const {data,error}=await admin.from(table).insert(clean).select("*").single();if(error)throw error;
+        return json({record:data});
+      }
+      const id=String(body.id||"");if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))return json({error:"Valid record ID required"},400);
+      delete clean.company_id;
+      const {data,error}=await admin.from(table).update(clean).eq("id",id).eq("company_id",companyId).select("*").single();if(error)throw error;
+      return json({record:data});
+    }
 
     if (action === "overview") {
       const [companies, activeCompanies, vehicles, drivers, trips, authUsers, subs] = await Promise.all([
@@ -94,11 +131,14 @@ Deno.serve(async (req) => {
       const ids=(companies||[]).map(x=>x.id);
       const [members,subs] = ids.length ? await Promise.all([
         admin.from("company_members").select("company_id").in("company_id",ids),
-        admin.from("subscriptions").select("company_id,status,plan:plans(name)").in("company_id",ids)
+        admin.from("subscriptions").select("id,company_id,status,plan:plans(name)").in("company_id",ids)
       ]) : [{data:[]},{data:[]}];
+      const subIds=(subs.data||[]).map(s=>s.id);
+      const {data:paidRows}=subIds.length?await admin.from("subscription_payment_transactions").select("subscription_id,payment_status,paid_at").in("subscription_id",subIds).eq("payment_status","success").order("paid_at",{ascending:false}):{data:[]};
+      const paidSet=new Set((paidRows||[]).map(t=>t.subscription_id));
       const counts=new Map<string,number>(); for(const m of members.data||[])counts.set(m.company_id,(counts.get(m.company_id)||0)+1);
       const sm=new Map<string,any>(); for(const s of subs.data||[])sm.set(s.company_id,s);
-      return json({workspaces:(companies||[]).map(w=>{const s=sm.get(w.id);const p=Array.isArray(s?.plan)?s?.plan[0]:s?.plan;return {...w,member_count:counts.get(w.id)||0,subscription_status:s?.status||"no subscription",plan_name:p?.name||"No plan"};})});
+      return json({workspaces:(companies||[]).map(w=>{const s=sm.get(w.id);const p=Array.isArray(s?.plan)?s?.plan[0]:s?.plan;return {...w,subscription_id:s?.id||null,payment_verified:!!s&&paidSet.has(s.id),member_count:counts.get(w.id)||0,subscription_status:s?.status||"no subscription",plan_name:p?.name||"No plan"};})});
     }
 
     if (action === "users") {
@@ -115,12 +155,28 @@ Deno.serve(async (req) => {
     }
 
     if (action === "subscriptions") {
-      const {data,error}=await admin.from("subscriptions").select("id,company_id,plan_id,status,billing_cycle,current_period_start,current_period_end,trial_ends_at,cancel_at_period_end,razorpay_subscription_id,plan:plans(name)").order("created_at",{ascending:false}).limit(1000);
+      const {data,error}=await admin.from("subscriptions").select("id,company_id,plan_id,status,billing_cycle,current_period_start,current_period_end,trial_ends_at,cancel_at_period_end,payment_provider,cashfree_order_id,created_at,plan:plans(name)").order("created_at",{ascending:false}).limit(1000);
       if(error)throw new Error("Unable to load subscriptions");
-      const ids=[...new Set((data||[]).map(x=>x.company_id))];
-      const {data:companies}=ids.length?await admin.from("companies").select("id,display_name,legal_name").in("id",ids):{data:[]};
-      const names=new Map((companies||[]).map(c=>[c.id,c.display_name||c.legal_name||c.id]));
-      return json({subscriptions:(data||[]).map(s=>{const p=Array.isArray(s.plan)?s.plan[0]:s.plan;return {...s,workspace_name:names.get(s.company_id)||s.company_id,plan_name:p?.name||"—"};})});
+      const ids=[...new Set((data||[]).map(x=>x.company_id))],subIds=(data||[]).map(x=>x.id);
+      const [companies,txns]=await Promise.all([
+        ids.length?admin.from("companies").select("id,display_name,legal_name").in("id",ids):Promise.resolve({data:[]}),
+        subIds.length?admin.from("subscription_payment_transactions").select("id,company_id,subscription_id,provider,order_id,cf_payment_id,amount_paise,currency,billing_cycle,payment_status,paid_at,created_at").in("subscription_id",subIds).order("created_at",{ascending:false}):Promise.resolve({data:[]})
+      ]);
+      const names=new Map((companies.data||[]).map(c=>[c.id,c.display_name||c.legal_name||c.id])),latest=new Map();
+      for(const t of txns.data||[])if(t.subscription_id&&!latest.has(t.subscription_id))latest.set(t.subscription_id,t);
+      return json({subscriptions:(data||[]).map(s=>{const p=Array.isArray(s.plan)?s.plan[0]:s.plan;return {...s,workspace_name:names.get(s.company_id)||s.company_id,plan_name:p?.name||"—",latest_payment:latest.get(s.id)||null};})});
+    }
+
+    if (action === "payments") {
+      const {data,error}=await admin.from("subscription_payment_transactions").select("id,company_id,subscription_id,plan_id,provider,order_id,cf_payment_id,amount_paise,currency,billing_cycle,payment_status,paid_at,created_at").order("created_at",{ascending:false}).limit(2000);
+      if(error)throw new Error("Unable to load Cashfree payment transactions");
+      const companyIds=[...new Set((data||[]).map(t=>t.company_id))],planIds=[...new Set((data||[]).map(t=>t.plan_id).filter(Boolean))];
+      const [companies,plans]=await Promise.all([
+        companyIds.length?admin.from("companies").select("id,display_name,legal_name,email").in("id",companyIds):Promise.resolve({data:[]}),
+        planIds.length?admin.from("plans").select("id,name").in("id",planIds):Promise.resolve({data:[]})
+      ]);
+      const cm=new Map((companies.data||[]).map(c=>[c.id,c])),pm=new Map((plans.data||[]).map(p=>[p.id,p.name]));
+      return json({payments:(data||[]).map(t=>{const c=cm.get(t.company_id);return {...t,workspace_name:c?.display_name||c?.legal_name||t.company_id,workspace_email:c?.email||null,plan_name:pm.get(t.plan_id)||"—"};})});
     }
 
     if (action === "pending_activations") {
@@ -142,6 +198,34 @@ Deno.serve(async (req) => {
         const p = Array.isArray(s.plan) ? s.plan[0] : s.plan;
         return { ...s, plan_name: p?.name || "—", company: companyMap.get(s.company_id) || null, payment: txnMap.get(s.id) || null, member: memberMap.get(s.company_id) || null };
       }) });
+    }
+
+    if (action === "set_workspace_status") {
+      const companyId=typeof body.company_id==="string"?body.company_id:"";
+      const nextStatus=body.status==="suspended"?"suspended":body.status==="active"?"active":"";
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(companyId)||!nextStatus)return json({error:"Valid workspace and status are required"},400);
+      const {data:company,error:companyRead}=await admin.from("companies").select("id,status").eq("id",companyId).single();
+      if(companyRead||!company)return json({error:"Workspace not found"},404);
+      const {data:sub,error:subRead}=await admin.from("subscriptions").select("id,status").eq("company_id",companyId).order("created_at",{ascending:false}).limit(1).maybeSingle();
+      if(subRead)return json({error:"Unable to read workspace subscription"},500);
+      if(nextStatus==="active"&&sub?.status==="pending"){
+        const {data:paid}=await admin.from("subscription_payment_transactions").select("id").eq("subscription_id",sub.id).eq("payment_status","success").limit(1).maybeSingle();
+        if(!paid)return json({error:"Cannot enable workspace: no verified successful payment found."},409);
+        return json({error:"Use Enable workspace approval to activate a paid pending registration and send its setup email."},409);
+      }
+      const now=new Date().toISOString();
+      const {error:updateCompany}=await admin.from("companies").update({status:nextStatus,updated_at:now}).eq("id",companyId);
+      if(updateCompany)throw updateCompany;
+      // Workspace access is controlled by companies/company_members. Keep the
+      // commercial subscription lifecycle separate: "suspended" is not a
+      // permitted subscription status and must never overwrite billing state.
+      if(sub && nextStatus==="active" && sub.status==="past_due"){
+        // Do not silently reactivate an overdue subscription when restoring access.
+        return json({error:"This workspace has an overdue subscription. Resolve billing before re-enabling access."},409);
+      }
+      const {error:updateMembers}=await admin.from("company_members").update({status:nextStatus}).eq("company_id",companyId);
+      if(updateMembers)throw updateMembers;
+      return json({success:true,company_status:nextStatus,subscription_status:sub?(nextStatus==="suspended"?"suspended":"active"):null});
     }
 
     if (action === "approve_registration") {
@@ -187,7 +271,7 @@ Deno.serve(async (req) => {
             body: JSON.stringify({
               from: "FleetOS <no-reply@alerts.balusolutions.in>", to: [company.email],
               subject: "Your FleetOS workspace is activated",
-              html: "<div style='font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#172b21'><h2 style='color:#16855f'>Your FleetOS account is ready</h2><p>Your payment has been verified and your <b>" + (company.display_name || company.legal_name || "company") + "</b> workspace is now active.</p><p>Use the secure, single-use link below to set or reset your password and sign in.</p><p><a href='" + linkData.properties.action_link + "' style='display:inline-block;padding:13px 20px;background:#16855f;color:#fff;text-decoration:none;border-radius:8px;font-weight:bold'>Set your FleetOS password</a></p><p>This link is private and expires. Do not share it.</p><p>Regards,<br><b>FleetOS Team</b><br>Balu Solutions</p></div>"
+              html: "<div style='font-family:Arial,sans-serif;max-width:640px;margin:auto;color:#172b21;line-height:1.65'><div style='background:#07110d;padding:26px;border-radius:14px 14px 0 0;color:#fff'><h1 style='margin:0;color:#fff'>FLEET<span style=color:#43df97>OS</span></h1><p style='margin:6px 0 0;color:#b7c9be'>Your transport operations, organised.</p></div><div style='padding:26px;border:1px solid #dce8df;border-top:0'><h2 style='color:#16855f'>Welcome aboard, " + (company.display_name || company.legal_name || "your team") + "!</h2><p>Your payment is verified and your FleetOS workspace is now <b>active</b>. You can start setting up your operations.</p><p><a href='" + linkData.properties.action_link + "' style='display:inline-block;padding:13px 20px;background:#16855f;color:#fff;text-decoration:none;border-radius:8px;font-weight:bold'>Set your FleetOS password & sign in</a></p><p>This secure link is single-use and expires. Do not share it.</p><h3 style='color:#16855f'>Your portals</h3><p><b>Owner Portal:</b> <a href='https://owner.balusolutions.in'>owner.balusolutions.in</a><br>Manage your workspace, customers, vehicles, drivers, trips, invoices, payments and reports.</p><p><b>Driver Portal:</b> <a href='https://driver.balusolutions.in'>driver.balusolutions.in</a><br>Drivers can sign in, select their assigned vehicle, record trip details and expenses, and submit trips to the owner for approval.</p><h3 style='color:#16855f'>Quick-start workspace guide</h3><ol><li><b>Owner sign-in:</b> Set your password using the secure button above, then open the Owner Portal.</li><li><b>Company setup:</b> Review your company profile and invite or add team members.</li><li><b>Add fleet:</b> Create vehicle records and enter registration and operating details.</li><li><b>Add drivers:</b> Create driver profiles and assign vehicles as required.</li><li><b>Customers & trips:</b> Add customers, then record trips with date, route, opening/closing kilometres and timings.</li><li><b>Review & billing:</b> Review submitted trips, apply rates or fixed charges, approve them and create invoices.</li><li><b>Track operations:</b> Use the dashboard, payments and EMI tracker to monitor activity and due items.</li></ol><h3 style='color:#16855f'>Owner Portal — daily workflow</h3><ol><li>Sign in at <a href='https://owner.balusolutions.in'>owner.balusolutions.in</a> with the owner account and complete the company profile.</li><li>Open Vehicles and add each vehicle with its registration and operating details.</li><li>Open Drivers, create driver profiles and assign the correct vehicles. Share the Driver Portal URL and the driver's own login details securely.</li><li>Add Customers and their billing/contact details before recording customer trips.</li><li>In Trips, create or review trips. Check trip date, route, opening and closing kilometres, start/end times, driver, vehicle, OT and expenses.</li><li>For driver-submitted trips, review the details, enter the fixed trip amount or per-kilometre rate and applicable additional charges/deductions, then approve.</li><li>Create invoices from approved trips, select the required trip category, verify invoice details and download/share the invoice.</li><li>Use Payments to track collections and the EMI Tracker to maintain vehicle instalments and due dates. Check Dashboard for operating summaries.</li></ol><h3 style='color:#16855f'>Driver Portal — trip submission guide</h3><ol><li>Open <a href='https://driver.balusolutions.in'>driver.balusolutions.in</a> on a mobile phone and sign in using the driver's own account.</li><li>Select the assigned vehicle and enter the trip date, customer if applicable, route, opening/closing KM, start time and end time.</li><li>Add overtime when applicable, plus tolls or other trip expenses and notes. Drivers submit trip information only; they do not enter or edit trip prices.</li><li>Submit the trip to the owner. Check My Trips for Sent to Owner, Approved or Billed status.</li><li>For the next trip, use the latest closing kilometre reading shown for that vehicle as the starting reference. Report any mismatch to the owner before submitting.</li></ol><p><b>Access and security:</b> Owners manage company settings, rates, approvals and invoices. Drivers should use only their own driver account and must never share the owner's login. Share portal links only with authorised team members.</p><p>If you need help with onboarding, reply to this email and our team will assist.</p><p>Regards,<br><b>FleetOS Customer Success Team</b><br>Balu Solutions</p></div></div>"
             })
           });
           emailSent = emailResponse.ok;
