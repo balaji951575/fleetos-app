@@ -9,6 +9,7 @@ import { configProblem, configReady, supabase } from "./supabase";
 import type { Session } from "@supabase/supabase-js";
 import WorkspaceModules from "./WorkspaceModules";
 import EMINotificationSettings from "./EMINotificationSettings";
+import ProfileManager from "./ProfileManager";
 
 type Page = "Dashboard" | "Trips" | "Customers" | "Vehicles" | "Invoices" | "Payments" | "Expenses" | "Drivers" | "EMI Tracker" | "Settings";
 type Company = { id: string; display_name: string; legal_name: string };
@@ -73,6 +74,7 @@ function App() {
   const [loading,setLoading]=useState(true);
   const [page,setPage]=useState<Page>("Dashboard");
   const [mobileOpen,setMobileOpen]=useState(false);
+  const [showProfile,setShowProfile]=useState(false);
   const [toast,setToast]=useState("");
   const [error,setError]=useState("");
   const [company,setCompany]=useState<Company|null>(null);
@@ -207,7 +209,7 @@ function App() {
     </aside>
     {mobileOpen&&<button className="scrim" onClick={()=>setMobileOpen(false)} aria-label="Close menu"/>}
     <main className="main-area">
-      <header className="topbar"><button className="mobile-menu" onClick={()=>setMobileOpen(true)}><Menu/></button><div className="crumb">Workspace <span>/</span> {page}</div><div className="top-actions"><Bell size={19}/><div className="avatar">{userEmail.slice(0,1).toUpperCase()}</div></div></header>
+      <header className="topbar"><button className="mobile-menu" onClick={()=>setMobileOpen(true)}><Menu/></button><div className="crumb">Workspace <span>/</span> {page}</div><div className="top-actions"><Bell size={19}/><button className="avatar profile-avatar-button" onClick={()=>setShowProfile(true)} title="My profile" aria-label="Open my profile">{userEmail.slice(0,1).toUpperCase()}</button></div></header>
       <div className="content">
         <div className="page-head"><div><div className="eyebrow">COMPANY WORKSPACE</div><h1>{page}</h1><p>{companyName}</p></div>{page==="Trips"&&<button className="primary" onClick={()=>{setEditingTrip(null);setTripDate(today());setCustomerId("");setTripName("");setRoute("");setOpeningKms("0");setClosingKms("0");setStartTime("");setEndTime("");setFixedAmount("0");setRatePerKm("0");setCharges("0");setDeductions("0");setError("");setShowTrip(true)}}><Plus size={17}/> Add trip</button>}</div>
         {error&&<div className="alert error"><AlertCircle size={17}/><span>{error}</span></div>}
@@ -242,6 +244,7 @@ function App() {
       <div className="modal-actions"><button type="button" className="secondary" disabled={saving} onClick={()=>setShowTrip(false)}>Cancel</button><button className="primary" disabled={saving}>{saving?"Saving to database…":editingTrip?"Update trip":"Save trip"}</button></div>
     </form></section></div>}
     {toast&&<div className="toast">{toast}</div>}
+    {showProfile&&<ProfileManager session={session} onClose={()=>setShowProfile(false)} onSessionUpdated={setSession}/>}
   </div>;
 }
 function Stat({label,value,icon,note}:{label:string;value:string;icon:any;note:string}){return <section className="stat-card"><div className="stat-top"><span>{label}</span><i>{icon}</i></div><strong>{value}</strong><small>{note}</small></section>}
