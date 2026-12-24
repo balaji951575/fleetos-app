@@ -43,7 +43,7 @@ function App(){
   }catch(e){setError(e instanceof Error?e.message:"Unable to load Super Admin data.");}
   finally{setLoading(false);}
  },[session,call]);
- useEffect(()=>{if(session)void refresh();},[session,refresh]);
+ useEffect(()=>{if(session&&mfaState==="aal2")void refresh();},[session,mfaState,refresh]);
  const signIn=async(e:FormEvent)=>{e.preventDefault();if(!supabase)return;setLoginBusy(true);setError("");const {error}=await supabase.auth.signInWithPassword({email,password});setLoginBusy(false);if(error)setError(error.message);};
  const signOut=async()=>{await supabase?.auth.signOut();setSession(null);setOverview(null);};
  const approveRegistration=async(id:string)=>{if(approving)return;setApproving(id);setError("");try{const result=await call("approve_registration",{subscription_id:id});await refresh();setError(result.email_sent?"Workspace activated and password setup email sent.":"Workspace activated. Email setup link was not sent; check RESEND_API_KEY.");}catch(e){setError(e instanceof Error?e.message:"Unable to activate this workspace.");}finally{setApproving("");}};
