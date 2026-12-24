@@ -71,3 +71,21 @@
 .ops-form-grid input:focus,.ops-form-grid select:focus{outline:0;border-color:#4be49a8c;box-shadow:0 0 0 3px #4be49a12}
 @media(max-width:900px){.admin-team-intro{align-items:flex-start;flex-wrap:wrap}.admin-team-trust{margin-left:70px}.permission-groups{grid-template-columns:1fr}}
 @media(max-width:600px){.admin-create-panel{padding:18px}.admin-fields{grid-template-columns:1fr}.password-field{grid-column:auto;max-width:none}.permission-group>div{grid-template-columns:1fr}.admin-submit-row{align-items:stretch;flex-direction:column}.admin-create-btn{width:100%}.admin-team-trust{margin-left:0}.ops-form-grid{grid-template-columns:1fr}}
+
+/* Administrator account security and profile */
+.account-settings{max-width:1050px;display:grid;gap:15px}.account-card{padding:23px 25px}
+.account-card-head{display:flex;align-items:center;gap:13px;margin-bottom:20px}
+.account-card-head>div:nth-child(2){flex:1}.account-card-head h3{font:600 14px var(--font-head);margin:0;color:#eaf4ed}.account-card-head p{font-size:10px;color:#829187;margin:5px 0 0}
+.account-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 18px}
+.account-form-grid label{display:block;color:#b5c5ba;font-size:10px;font-weight:600}
+.account-form-grid input{display:block;width:100%;height:42px;margin-top:7px;padding:0 12px;border:1px solid #293b30;border-radius:8px;background:#0a120d;color:#edf7ef;font-size:11px}
+.account-form-grid input:focus{outline:0;border-color:#4be49a8c;box-shadow:0 0 0 3px #4be49a12}
+.account-form-grid input[readonly]{color:#84968a;background:#101a14;cursor:not-allowed}
+.account-action{margin-top:18px;min-width:170px}
+.mfa-info{display:flex;align-items:center;gap:10px;padding:13px;border:1px solid #4be49a28;border-radius:9px;background:#14251a;color:#9bb9a5;font-size:10px;line-height:1.6}
+.mfa-info svg{flex:0 0 auto;color:#65dfa0}.mfa-qr{display:block;width:190px;height:190px;object-fit:contain;padding:10px;background:white;border-radius:10px;margin:14px auto}
+.mfa-secret{padding:10px 12px;background:#111d15;border:1px solid var(--line);border-radius:8px;margin:10px 0;text-align:center}
+.mfa-secret small,.mfa-secret b{display:block}.mfa-secret small{font-size:9px;color:#8a9b90;margin-bottom:5px}.mfa-secret b{font-size:12px;letter-spacing:1.2px;color:#c6f7d9;overflow-wrap:anywhere}
+.mfa-signout{display:block;margin:14px auto 0;background:none;border:0;color:#91a398;font-size:10px}.mfa-signout:hover{color:#fff}
+.mfa-card label{display:block;color:#b5c5ba;font-size:10px;margin-top:14px}.mfa-card label input{display:block;width:100%;height:44px;margin-top:7px;border:1px solid #293b30;border-radius:8px;padding:0 13px;background:#080f0b;color:#eff8f2;font-size:16px;letter-spacing:5px;text-align:center}
+@media(max-width:600px){.account-card{padding:18px}.account-form-grid{grid-template-columns:1fr}.account-card-head{align-items:flex-start;flex-wrap:wrap}.mfa-qr{width:165px;height:165px}}
