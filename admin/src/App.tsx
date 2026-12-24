@@ -18,7 +18,8 @@ const nav:{title:string;items:{label:Page;icon:any;hint?:string}[]}[]=[
  {title:"CONTROL CENTRE",items:[{label:"Overview",icon:LayoutDashboard},{label:"Workspaces",icon:Building2},{label:"Users",icon:Users}]},
  {title:"CUSTOMER PIPELINE",items:[{label:"Enquiries",icon:UserRound,hint:"Website leads"}]},
  {title:"REVENUE & SYSTEM",items:[{label:"Subscriptions",icon:CreditCard},{label:"Pending Activations",icon:CheckCircle2,hint:"Paid signups"},{label:"Payments",icon:CircleDollarSign},{label:"Activity Log",icon:Activity}]},
- {title:"PLATFORM CONTROL",items:[{label:"Workspace Operations",icon:Truck},{label:"Admin Team",icon:ShieldCheck}]},\n {title:"PREFERENCES",items:[{label:"Settings",icon:Settings}]}
+ {title:"PLATFORM CONTROL",items:[{label:"Workspace Operations",icon:Truck},{label:"Admin Team",icon:ShieldCheck}]},
+ {title:"PREFERENCES",items:[{label:"Settings",icon:Settings}]}
 ];
 const money=(paise:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format((paise||0)/100);
 const date=(s?:string|null)=>s?new Date(s).toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}):"—";
