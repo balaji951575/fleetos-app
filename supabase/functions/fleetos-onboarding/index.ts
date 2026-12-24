@@ -64,8 +64,8 @@ Deno.serve(async (req: Request) => {
         subscription_id: subscriptionId,
         customer_details: { customer_id: authData.user.id, customer_name: fullName, customer_email: authData.user.email, customer_phone: phone.replace(/\\D/g, "").slice(-10) },
         plan_details: { plan_name: "FleetOS " + plan.name + " " + cycle, plan_type: "PERIODIC", plan_amount: amountPaise / 100, plan_interval_type: intervalType, plan_intervals: 1 },
-        authorization_details: { authorization_amount: 1, payment_methods: ["upi", "enach", "card"] },
-        subscription_meta: { return_url: returnUrl, notification_channel: ["EMAIL", "SMS"] },
+        authorization_details: { authorization_amount: 1, payment_methods: ["upi", "card"] },
+        subscription_meta: { return_url: returnUrl },
         subscription_note: "FleetOS automatic " + cycle + " renewal"
       })
     });
