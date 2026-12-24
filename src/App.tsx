@@ -41,7 +41,7 @@ function Login({onSignedIn}:{onSignedIn:(s:Session)=>void}) {
     try {
       const result = mode==="signin"
         ? await supabase.auth.signInWithPassword({email:email.trim(),password})
-        : await supabase.auth.signUp({email:email.trim(),password});
+        : await supabase.auth.signUp({email:email.trim(),password,options:{emailRedirectTo:"https://balusolutions.in/signup/?verified=1"}});
       if(result.error) throw result.error;
       if(result.data.session) onSignedIn(result.data.session);
       else setNotice("Account request submitted. Check your email for the verification link, then sign in.");
