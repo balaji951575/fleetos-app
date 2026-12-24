@@ -58,3 +58,38 @@ body{background:#f3f7f4;color:#14271c}
 .nav-item svg,.workspace svg,.top-actions svg{transition:transform .25s ease,color .25s ease}.nav-item:hover svg{transform:scale(1.12) rotate(-4deg);color:#58e39b}
 @keyframes fleetRiseIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}@keyframes fleetFadeIn{from{opacity:0}to{opacity:1}}@keyframes fleetModalIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}@keyframes fleetToastIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* FleetOS owner portal — full black / white / green visual restoration */
+:root{color-scheme:dark;--fleet-bg:#07110d;--fleet-panel:#0e1b14;--fleet-panel2:#14271b;--fleet-border:#284b36;--fleet-green:#39d98a;--fleet-muted:#9bb2a2}
+body{background:#07110d;color:#f4faf6}
+.main-area{background:radial-gradient(ellipse at 82% -8%,#143c27 0%,#07110d 42%,#07110d 100%)}
+.topbar{background:#0b1711ed;border-bottom:1px solid #203b2a;color:#d9e9de}
+.crumb{color:#a9bcae}.crumb span{color:#587263}
+.sidebar{background:linear-gradient(180deg,#050b08 0%,#09150e 58%,#10271a 100%);border-right:1px solid #244331}
+.workspace{background:linear-gradient(135deg,#102b1b,#163b27);border-color:#28563b}
+.nav-item{color:#c4d7ca}.nav-item:hover,.nav-item.active{background:linear-gradient(90deg,#174a2d,#123420);color:#fff}
+.page-head h1,.login-card h1{color:#f3faf5}.page-head p,.muted{color:#9bb2a2}
+.stat-card,.panel{background:linear-gradient(145deg,#102017,#0b1710);border:1px solid #254632;color:#eef8f1;box-shadow:0 12px 32px #0003}
+.stat-card:hover,.panel:hover{border-color:#3b8056;box-shadow:0 16px 38px #0004;transform:translateY(-2px)}
+.stat-card>strong,.panel h3{color:#f3faf5}.stat-top{color:#a4b9aa}.stat-top i{color:#39d98a}.stat-card small{color:#91a99a}
+.top-actions{color:#9bb2a2}.avatar{background:#153b27;color:#63e6a0;box-shadow:0 0 0 4px #10251a}
+table{color:#e9f5ed}th{background:#13251a;color:#9bb5a4;border-bottom-color:#284634}td{color:#d6e7db;border-bottom-color:#1e3828}
+tr:hover td{background:#13251a}
+.status{background:#173b28;color:#70e2a4}
+.search{border-color:#2a4936;background:#0b1710;color:#a7bdad}.search input{background:transparent;color:#fff}
+.form-grid input,.form-grid select,.form-grid textarea,.modal input,.modal select,.modal textarea,.login-card input{background:#07130c;border-color:#2a4936;color:#f5faf7}
+.form-grid input:focus,.form-grid select:focus,.form-grid textarea:focus,.modal input:focus,.modal select:focus,.modal textarea:focus,.login-card input:focus{border-color:#39d98a;box-shadow:0 0 0 3px #39d98a20}
+.login-wrap{background:radial-gradient(ellipse at 80% 0%,#153b27,#07110d 58%)}
+.login-card,.modal{background:linear-gradient(145deg,#102017,#0b1710);border:1px solid #284b36;color:#f5faf7;box-shadow:0 22px 70px #0005}
+.login-brand{color:#fff}.login-card form label,.modal label{color:#c1d5c7}
+.modal h2{color:#f5faf7}.close{color:#b8cdbf}
+.total-preview,.customer-address-heading{background:#13251a;border:1px solid #284b36;color:#c0d4c6}.total-preview strong{color:#5de39b}
+.secondary{background:#14271b;border-color:#31563e;color:#c9f1d7}.secondary:hover{background:#1b3b28;border-color:#49b879}
+.alert.error{background:#321c18;border-color:#70402e;color:#ffd0c2}.alert.success{background:#123522;border-color:#286c46;color:#9ef0bd}.alert.info{background:#12283a;border-color:#2d536d;color:#b9ddf6}
+.invoice-live-preview{background:#0a160f;border-color:#284b36}.preview-paper{background:#fff;color:#283847}.preview-paper table td{color:#364658}.preview-paper th{background:var(--invoice-accent);color:#fff}.preview-billto{background:#f5f8f7;color:#283847}
+.toast{background:#153b27;color:#effff5;border:1px solid #34764c}
+@keyframes fleetPageEnter{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.content>*{animation:fleetPageEnter .45s cubic-bezier(.2,.7,.2,1) both}
+.stat-card{transition:transform .24s ease,border-color .24s ease,box-shadow .24s ease}
+.nav-item svg,.top-actions svg{transition:transform .22s ease,color .22s ease}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
