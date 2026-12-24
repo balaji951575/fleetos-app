@@ -8,7 +8,7 @@
 <label class="field" id="passwordField"><span id="passwordLabel">Password</span><div class="password-wrap"><input id="password" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters"><button type="button" class="password-toggle" data-toggle="password" aria-label="Show password">Show</button></div></label>
 <label class="field hidden" id="confirmPasswordField"><span>Confirm new password</span><div class="password-wrap"><input id="confirmPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Re-enter your new password"><button type="button" class="password-toggle" data-toggle="confirmPassword" aria-label="Show confirmation password">Show</button></div></label><button type="button" id="forgotPassword" class="forgot-link hidden">Forgot password?</button>
 <div id="plansArea" class="hidden"><span class="field"><span>Choose your plan</span></span><div class="plan-options"><button type="button" class="plan-option" data-plan="starter"><b>Starter</b><small>Up to 5 vehicles · ₹1,499/month</small></button><button type="button" class="plan-option selected" data-plan="growth"><b>Growth · Popular</b><small>Up to 15 vehicles · ₹4,499/month</small></button><button type="button" class="plan-option" data-plan="business"><b>Business</b><small>Up to 50 vehicles · ₹14,999/month</small></button><button type="button" class="plan-option" data-plan="enterprise"><b>Enterprise</b><small>Custom fleet capacity · Contact sales</small></button></div><div class="cycle"><button type="button" class="selected" data-cycle="monthly">Monthly</button><button type="button" data-cycle="annual">Annual · Save 2 months</button></div><div class="amount"><span>Payable today</span><strong id="amount">₹1,499</strong></div><div class="plan-summary" id="planSummary"></div></div>
-<button class="signup-submit" id="submitBtn" type="submit">Create account & continue to payment →</button></form><div id="message" class="signup-message"></div><button type="button" id="resendVerification" class="signup-submit hidden" style="background:#173b29;color:#bff5d7;margin-top:10px;">Resend verification email</button><div class="signup-switch" id="switchArea">Already registered? <button type="button" id="switchMode">Sign in</button></div><div class="signup-foot">Secure registration · Cashfree checkout · FleetOS by Balu Solutions</div></div></section></div></main>
+<button class="signup-submit" id="submitBtn" type="submit">Create account & continue to payment →</button></form><div id="message" class="signup-message"></div><button type="button" id="resendVerification" class="signup-submit hidden" style="background:#173b29;color:#bff5d7;margin-top:10px;">Resend verification email</button><div class="signup-switch" id="switchArea">Already registered? <button type="button" id="switchMode">Sign in</button></div><div class="signup-foot">Secure registration · Cashfree AutoPay · FleetOS by Balu Solutions</div></div></section></div></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script><script>
 (function(){
  const SUPABASE_URL="https://pwjytyzhpzpoijpyglzx.supabase.co";
@@ -86,15 +86,15 @@
      if(updateError)throw new Error("We couldn't save your registration details: "+updateError.message);
      currentUser=updated.user;
    }
-   const {data,error}=await client.functions.invoke("fleetos-onboarding",{body:{action:"create-order",...registration,plan_code:plan,billing_cycle:cycle}});
+   const {data,error}=await client.functions.invoke("fleetos-onboarding",{body:{action:"create-subscription",...registration,plan_code:plan,billing_cycle:cycle}});
    if(error){
      let detail=error.message||"Unable to start payment.";
      try{const response=error.context;if(response&&typeof response.clone==="function"){const payload=await response.clone().json();detail=payload.error||payload.message||detail}}catch(_){}
      throw new Error(detail);
    }
-   if(!data||!data.payment_session_id)throw new Error(data?.error||"Could not create your secure payment session.");
+   if(!data||!data.subscription_session_id||!data.subscription_id)throw new Error(data?.error||"Could not create your automatic-renewal mandate.");
    const cf=Cashfree({mode:data.environment==="production"?"production":"sandbox"});
-   await cf.checkout({paymentSessionId:data.payment_session_id,redirectTarget:"_self"});
+   await cf.subscriptionsCheckout({subsSessionId:data.subscription_session_id,redirectTarget:"_self"});
  }
  client.auth.onAuthStateChange((event,session)=>{
    if(event==="PASSWORD_RECOVERY"){currentUser=session?.user||null;setStage("reset")}
@@ -134,6 +134,10 @@
  };
  const params=new URLSearchParams(location.search);
  if(params.get("verified")==="1"){setStage("signin");message("Email verified successfully! Sign in below to continue to your plan selection.","success")}
+ else if(params.get("payment")==="subscription-return"){
+   const layout=document.querySelector(".signup-layout");
+   layout.innerHTML=`<section class="signup-copy"><span class="signup-kicker">FLEETOS · AUTOMATIC RENEWAL</span><h1>Mandate<br><em>authorisation.</em></h1><p>Cashfree has returned you from the mandate authorisation flow. Your recurring subscription will be confirmed after Cashfree sends its signed status notification. Workspace activation remains subject to FleetOS review.</p></section><section class="signup-card" style="text-align:center"><span class="signup-kicker">RECURRING BILLING</span><h2 style="font-size:26px;margin:14px 0">Authorisation received</h2><p style="color:#b5c9bc;line-height:1.8;font-size:14px">We are waiting for Cashfree to confirm your automatic renewal mandate. You will receive an email when the subscription is ready. Please do not submit another registration.</p><div class="plan-summary" style="text-align:left"><b>Next steps</b><br>1. Cashfree confirms your mandate with your bank or UPI app.<br>2. FleetOS records the recurring subscription.<br>3. Our team reviews and activates your workspace.</div><a href="https://balusolutions.in" class="signup-submit" style="display:block;text-decoration:none">Back to Balu Solutions</a></section>`;
+ }
  else if(params.get("payment")==="return"){
    const orderId=params.get("order_id")||"";
    const showPaymentState=(state)=>{
