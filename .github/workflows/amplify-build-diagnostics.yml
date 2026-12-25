@@ -1,0 +1,37 @@
+name: Amplify build diagnostics
+on:
+  push:
+    branches:
+      - diagnostics/amplify-build-check
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [owner, driver, admin]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install and build owner
+        if: matrix.app == 'owner'
+        run: |
+          npm install --no-audit --no-fund
+          npm run build -- --outDir deploy-dist
+      - name: Install and build driver
+        if: matrix.app == 'driver'
+        working-directory: driver
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+      - name: Install and build admin
+        if: matrix.app == 'admin'
+        working-directory: admin
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
