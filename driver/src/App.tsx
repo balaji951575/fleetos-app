@@ -10,7 +10,8 @@ const nowLocal=()=>{const d=new Date();return {date:d.toLocaleDateString("en-CA"
 export default function App(){
  const [session,setSession]=useState<Session|null>(null),[driver,setDriver]=useState<Driver|null>(null),[vehicles,setVehicles]=useState<Vehicle[]>([]),[trips,setTrips]=useState<Trip[]>([]),[docs,setDocs]=useState<Doc[]>([]);
  const [tab,setTab]=useState("Trips"),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(""),[email,setEmail]=useState(""),[password,setPassword]=useState("");
- const [mfaFactorId,setMfaFactorId]=useState(""),[mfaChallengeId,setMfaChallengeId]=useState(""),[mfaCode,setMfaCode]=useState(""),[mfaPending,setMfaPending]=useState(false);\n const mfaGateRef=useRef(false);
+ const [mfaFactorId,setMfaFactorId]=useState(""),[mfaChallengeId,setMfaChallengeId]=useState(""),[mfaCode,setMfaCode]=useState(""),[mfaPending,setMfaPending]=useState(false);
+ const mfaGateRef=useRef(false);
  const [vehicleId,setVehicleId]=useState(""),[route,setRoute]=useState(""),[openKm,setOpenKm]=useState(""),[closeKm,setCloseKm]=useState(""),[fuelAmount,setFuelAmount]=useState(""),[fuelLitres,setFuelLitres]=useState(""),[fuelNotes,setFuelNotes]=useState("");
  const [docType,setDocType]=useState("Driving licence");
  async function load(s=session){if(!s)return;setLoading(true);setError("");
