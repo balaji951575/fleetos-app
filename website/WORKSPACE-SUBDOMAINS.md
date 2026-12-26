@@ -54,3 +54,12 @@ Do not trust a browser-supplied company ID. Tenant resolution and membership ver
 - Database migration adds a nullable unique `workspace_slug` field. It is staged in Git only and has not been applied to production.
 - Wildcard DNS, Vercel wildcard domain, hostname routing, tenant-aware login, MFA, Razorpay and automated provisioning are not yet enabled.
 - Do not change the live Hostinger DNS or production domain until app routing and authentication are implemented and tested.
+
+
+## Owner portal and mobile apps
+
+- The public website's owner sign-in destination is `https://owner.balusolutions.in/`.
+- This is the central browser-based owner portal. After authentication, the application must resolve the signed-in user's active `company_members` memberships and load only authorised workspace data under RLS.
+- Do not use `app.balusolutions.in` as the owner portal hostname; reserve app distribution and future mobile app-related endpoints separately.
+- Driver/field mobile apps are a separate product surface and will be packaged and distributed through the relevant app stores when ready. The owner portal URL is not a Play Store app link.
+- DNS, Vercel domain assignment, production routing and end-to-end sign-in on `owner.balusolutions.in` still need to be configured and verified before announcing the address as live.

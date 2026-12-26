@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 150" role="img" aria-labelledby="title desc">
+<title id="title">FleetOS</title>
+<desc id="desc">FleetOS transport management system logo with a black delivery truck, dark lettering and green motion accents.</desc>
+<defs>
+  <linearGradient id="green" x1="0" x2="1"><stop stop-color="#087b4c"/><stop offset="1" stop-color="#35dc91"/></linearGradient>
+</defs>
+<g fill="none" stroke="url(#green)" stroke-width="8" stroke-linecap="round">
+  <path d="M16 94 C62 22 123 20 184 27"/>
+  <path d="M27 111 C82 53 128 53 185 58"/>
+  <path d="M18 128 C72 87 119 87 165 90" stroke-dasharray="20 13">
+    <animate attributeName="stroke-dashoffset" values="0;-66" dur="2.4s" repeatCount="indefinite"/>
+  </path>
+</g>
+<g>
+  <animateTransform attributeName="transform" type="translate" values="0 0;10 0;0 0" keyTimes="0;0.5;1" dur="2.2s" repeatCount="indefinite" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1"/>
+  <g transform="translate(43 37)" stroke="#07110c" stroke-width="5" stroke-linejoin="round">
+  <path d="M0 25h78l22 24v37H0z" fill="#f4f8f5"/>
+  <path d="M78 25h30l24 27v34h-32V49z" fill="#f4f8f5"/>
+  <path d="M87 34h17l15 17H87z" fill="#eaf5ee" stroke="none"/>
+  <path d="M8 36h62v32H8z" fill="#07110c" stroke="none"/>
+  <path d="M14 42h50v20H14z" fill="#f4f8f5" stroke="none"/>
+  <circle cx="28" cy="88" r="11" fill="#07110c" stroke="#fff" stroke-width="4"/>
+  <circle cx="28" cy="88" r="7" fill="none" stroke="#35dc91" stroke-width="1.5"><animateTransform attributeName="transform" type="rotate" from="0 28 88" to="360 28 88" dur=".65s" repeatCount="indefinite"/></circle>
+  <circle cx="28" cy="88" r="4" fill="#35dc91" stroke="none"/>
+  <circle cx="105" cy="88" r="11" fill="#07110c" stroke="#fff" stroke-width="4"/>
+  <circle cx="105" cy="88" r="7" fill="none" stroke="#35dc91" stroke-width="1.5"><animateTransform attributeName="transform" type="rotate" from="0 105 88" to="360 105 88" dur=".65s" repeatCount="indefinite"/></circle>
+  <circle cx="105" cy="88" r="4" fill="#35dc91" stroke="none"/>
+  </g>
+</g>
+<g font-family="Arial,Helvetica,sans-serif" font-weight="900" font-style="italic" letter-spacing="-3">
+  <text x="190" y="91" font-size="76" fill="#f4f8f5">FLEET</text>
+  <text x="414" y="91" font-size="76" fill="#16b978">OS</text>
+</g>
+<g transform="translate(520 39)" fill="none" stroke="#07110c" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M0 43V25h13v18M20 43V12h13v31M40 43V0h13v43"/>
+  <path d="M-5 48h63" stroke="url(#green)" stroke-width="4"/>
+  <animateTransform attributeName="transform" type="translate" values="520 39;520 35;520 39" dur="3.5s" repeatCount="indefinite"/>
+</g>
+<path d="M192 111h365" stroke="url(#green)" stroke-width="2.5"/>
+<text x="193" y="134" fill="#b8c7bd" font-family="Arial,Helvetica,sans-serif" font-size="16" font-weight="700" letter-spacing="5">TRANSPORT MANAGEMENT SYSTEM</text>
+</svg>
