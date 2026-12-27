@@ -11,6 +11,7 @@ import WorkspaceModules from "./WorkspaceModules";
 import EMINotificationSettings from "./EMINotificationSettings";
 import EmailNotificationSettings from "./EmailNotificationSettings";
 import ProfileManager from "./ProfileManager";
+import DriverFleetInsights from "./DriverFleetInsights";
 
 type Page = "Dashboard" | "Trips" | "Customers" | "Vehicles" | "Invoices" | "Payments" | "Expenses" | "Drivers" | "EMI Tracker" | "Settings";
 type Company = { id: string; display_name: string; legal_name: string };
@@ -227,6 +228,7 @@ function App() {
             <Stat label="Pending invoices" value={String(trips.filter(t=>t.status==="approved").length)} icon={<FileText/>} note="Approved trips to invoice" onClick={()=>setPage("Invoices")}/>
           </div>
           <DashboardNotifications company={company} trips={trips} onNavigate={setPage}/>
+          <DriverFleetInsights company={company}/>
           <section className="panel"><div className="panel-head"><div><h3>Recent trips</h3><p>Latest saved trip entries for your workspace</p></div><button className="secondary" onClick={()=>setPage("Trips")}>View trips</button></div><TripTable trips={trips.slice(0,8)}/></section>
         </> : page==="Trips" ? <section className="panel"><div className="panel-head"><div><h3>Trip register</h3><p>Saved to Supabase · Kilometre-based trip billing</p></div><button className="secondary" onClick={()=>void loadWorkspace()}><RefreshCw size={15}/> Refresh</button></div><div className="search"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search route or customer"/></div><TripTable trips={filteredTrips} onEdit={editTrip} onDelete={deleteTrip} onApprove={approveTrip}/></section>
         : page==="Settings" ? <div className="module-stack"><section className="panel settings-panel"><h3>Workspace settings</h3><p><b>Company:</b> {companyName}</p><p><b>Signed in as:</b> {userEmail}</p><p><b>Supabase:</b> {configReady?"Connected":"Configuration incomplete"}</p><p className="muted">Company data is loaded using your authenticated company membership. Database access remains governed by your Supabase row-level security policies.</p><button className="secondary" onClick={signOut}><LogOut size={16}/> Sign out</button></section><EMINotificationSettings company={company}/><EmailNotificationSettings company={company}/></div>
