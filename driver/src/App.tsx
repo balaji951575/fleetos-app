@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from "react";
-import {Session} from "@supabase/supabase-js";\nimport {supabase} from "./supabase";
+import type {Session} from "@supabase/supabase-js";\nimport {supabase} from "./supabase";
 import {LogOut,Upload,RefreshCw,Truck,FileText,Play,Square, Fuel,CheckCircle2} from "lucide-react";\nimport ProfilePanel from "./ProfilePanel";
 const supabase=createClient(import.meta.env.VITE_SUPABASE_URL,import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
 type Driver={id:string;company_id:string;full_name:string;phone:string|null;email:string|null;assigned_vehicle_id:string|null};
