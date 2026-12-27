@@ -17,3 +17,5 @@ input:focus,textarea:focus,select:focus{border-color:#39d98a;box-shadow:0 0 0 3p
 .login h1{color:#f5faf7}.login input{margin-top:5px}
 @keyframes driver-enter{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+.login .link.forgot-link{display:inline-flex;justify-self:start;align-items:center;background:transparent;color:#8de8b4;border:1px solid #315b42;padding:9px 12px;margin-top:12px;font-size:13px;font-weight:650;box-shadow:none}.login .link.forgot-link:hover{background:#143a27}.noticebox{margin-top:14px;padding:12px 14px;border:1px solid #286844;border-radius:10px;background:#102d1e;color:#a9efc4;font-size:13px;line-height:1.5}.login .link{background:transparent;color:#8de8b4;border:1px solid #315b42;box-shadow:none}
