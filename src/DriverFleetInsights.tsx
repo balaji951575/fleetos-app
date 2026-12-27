@@ -6,7 +6,8 @@ export default function DriverFleetInsights({company}:{company:any}){
  const [diesel,setDiesel]=useState<any[]>([]),[docs,setDocs]=useState<any[]>([]),[bankProfiles,setBankProfiles]=useState<any[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState("");
  async function load(){if(!supabase||!company)return;setBusy(true);setError("");const [fr,dr,pr]=await Promise.all([
   supabase.from("driver_diesel_records").select("id,purchase_date,amount,litres,odometer_kms,status,vehicle_id,driver_id,vehicles(vehicle_number),drivers(full_name)").eq("company_id",company.id).order("purchase_date",{ascending:false}).limit(500),
-  supabase.from("driver_documents").select("id,driver_id,document_type,file_path,uploaded_at,verification_status,review_notes,drivers(full_name,email)").eq("company_id",company.id).order("uploaded_at",{ascending:false}).limit(300)
+  supabase.from("driver_documents").select("id,driver_id,document_type,file_path,uploaded_at,verification_status,review_notes,drivers(full_name,email)").eq("company_id",company.id).order("uploaded_at",{ascending:false}).limit(300),
+  supabase.from("driver_private_profiles").select("driver_id,bank_account_holder,bank_name,bank_account_number,bank_ifsc,drivers(full_name)").eq("company_id",company.id)
  ]);if(fr.error)setError("Diesel records: "+fr.error.message);else setDiesel(fr.data||[]);if(dr.error)setError("Driver documents: "+dr.error.message);else setDocs(dr.data||[]);if(pr.error)setError("Driver bank profiles: "+pr.error.message);else setBankProfiles(pr.data||[]);setBusy(false);}
  useEffect(()=>{void load();},[company?.id]);
  const byVehicle=useMemo(()=>{const map=new Map<string,any>();for(const r of diesel){const id=r.vehicle_id;const v=map.get(id)||{id,vehicle:r.vehicles?.vehicle_number||"Vehicle",amount:0,litres:0,entries:0};v.amount+=Number(r.amount||0);v.litres+=Number(r.litres||0);v.entries++;map.set(id,v);}return [...map.values()].sort((a,b)=>b.amount-a.amount);},[diesel]);
