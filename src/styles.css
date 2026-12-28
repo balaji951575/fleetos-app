@@ -93,3 +93,14 @@ tr:hover td{background:#13251a}
 .stat-card{transition:transform .24s ease,border-color .24s ease,box-shadow .24s ease}
 .nav-item svg,.top-actions svg{transition:transform .22s ease,color .22s ease}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+
+/* Owner dashboard notifications: keep the toggle above dashboard card layers and reliably clickable. */
+.notification-centre{position:relative;isolation:isolate;z-index:1;overflow:visible}
+.notification-centre-head{position:relative;z-index:3;pointer-events:auto}
+.notification-toggle{position:relative;z-index:4;pointer-events:auto;cursor:pointer;touch-action:manipulation;user-select:none}
+.notification-toggle:focus-visible{outline:3px solid #39d98a;outline-offset:3px}
+.notification-list{position:relative;z-index:2;margin-top:18px;padding:12px 14px;border:1px solid #315b42;border-radius:12px;background:#0b1811;max-height:420px;overflow:auto}
+.notification-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 4px;border-bottom:1px solid #284333}
+.notification-item:last-child{border-bottom:0}
+@media(max-width:700px){.notification-centre-head{align-items:flex-start;gap:12px;flex-wrap:wrap}.notification-toggle{min-height:44px}.notification-item{align-items:flex-start;flex-direction:column}}
