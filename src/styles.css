@@ -104,3 +104,5 @@ tr:hover td{background:#13251a}
 .notification-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 4px;border-bottom:1px solid #284333}
 .notification-item:last-child{border-bottom:0}
 @media(max-width:700px){.notification-centre-head{align-items:flex-start;gap:12px;flex-wrap:wrap}.notification-toggle{min-height:44px}.notification-item{align-items:flex-start;flex-direction:column}}
+
+.top-notification-button{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border:1px solid #284b36;border-radius:12px;background:#0d1b13;color:#b8f4ce;cursor:pointer;position:relative;z-index:10;pointer-events:auto;touch-action:manipulation;transition:background .18s,border-color .18s,transform .18s}.top-notification-button:hover{background:#163321;border-color:#39d98a;transform:translateY(-1px)}.top-notification-button:focus-visible{outline:3px solid #39d98a;outline-offset:3px}.top-actions{position:relative;z-index:10;pointer-events:auto}
