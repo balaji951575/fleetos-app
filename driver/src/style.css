@@ -22,3 +22,19 @@ input:focus,textarea:focus,select:focus{border-color:#39d98a;box-shadow:0 0 0 3p
 
 /* Separate document upload cards */
 .document-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}.document-upload-card{margin:0;padding:14px;background:linear-gradient(145deg,#12251a,#0b1710);border:1px solid #2a4b36;border-radius:13px;min-width:0}.document-card-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.document-card-heading b{display:block;font-size:15px}.document-card-heading small,.document-existing small{display:block;color:#91a99a;font-size:12px;margin-top:5px}.status.missing{background:#302a17;color:#e9d58a}.document-existing{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px}.document-upload-card .upload{margin-top:12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px;font-size:12px}.document-upload-card .upload input{max-width:100%;font-size:11px;padding:4px}.document-upload-card .secondary,.previous-documents .secondary{background:#183b29;color:#a9edc5;padding:7px 10px;font-size:12px}.previous-documents{margin-top:22px}.previous-documents> b{display:block;margin-bottom:8px}@media(max-width:560px){.document-grid{grid-template-columns:1fr}.document-upload-card{padding:13px}.document-card-heading b{font-size:14px}}
+
+/* Stability: avoid replaying entrance animations or hover transforms during auth/data refreshes. */
+.shell,.welcome,.trip,.active-trip,.status{animation:none!important}
+section{transition:border-color .18s ease,box-shadow .18s ease}
+section:hover{transform:none!important;box-shadow:0 12px 32px #0003}
+nav{z-index:2;backdrop-filter:blur(12px)}
+nav button{min-width:0;white-space:nowrap}
+.profile-section h2,.security-card h3{display:flex;align-items:center;gap:9px}
+.profile-section>form{margin-top:16px}
+.security-card{margin-top:20px;padding:16px;border:1px solid #284b36;border-radius:13px;background:#0b1811}
+.security-card h3{margin:0 0 12px;font-size:16px}
+.security-card>button{margin-top:12px}
+.profile-actions{display:flex;gap:10px;flex-wrap:wrap}
+.mfa-qr{display:block;width:min(220px,100%);height:auto;padding:12px;background:#fff;border-radius:12px;margin:10px auto}
+.profile-section .secondary{background:#183b29;color:#a9edc5;border:1px solid #315b42}
+@media(max-width:560px){nav{overflow-x:auto;justify-content:flex-start}nav button{flex:0 0 auto;padding:11px 13px}.profile-section{padding:15px}.security-card{padding:13px}}
