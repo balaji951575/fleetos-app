@@ -263,7 +263,7 @@ function DashboardNotifications({company,trips,onNavigate}:{company:any;trips:Tr
  return <section className="panel notification-centre" aria-label="Workspace notifications">
   <div className="panel-head notification-centre-head">
    <div><h3>Notifications & action centre</h3><p>{count} items need attention in this workspace</p></div>
-   <button type="button" className="secondary notification-toggle" aria-expanded={open} aria-controls="workspace-alert-list" onClick={toggle}><Bell size={15}/>{open?"Hide alerts":"View alerts"} · {count}</button>
+   <button type="button" className="secondary notification-toggle" aria-expanded={open} aria-controls="workspace-alert-list" onClick={e=>{e.preventDefault();e.stopPropagation();toggle();}} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();toggle();}}}><Bell size={15}/>{open?"Hide alerts":"View alerts"} · {count}</button>
   </div>
   {error&&<div className="alert error" role="alert">{error}</div>}
   <div className="stat-grid notification-shortcuts" style={{marginBottom:0}}>
