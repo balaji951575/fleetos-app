@@ -76,6 +76,7 @@ function App() {
   const [page,setPage]=useState<Page>("Dashboard");
   const [mobileOpen,setMobileOpen]=useState(false);
   const [showProfile,setShowProfile]=useState(false);
+  const [showNotificationPanel,setShowNotificationPanel]=useState(false);
   const [toast,setToast]=useState("");
   const [error,setError]=useState("");
   const [company,setCompany]=useState<Company|null>(null);
@@ -210,7 +211,7 @@ function App() {
     </aside>
     {mobileOpen&&<button className="scrim" onClick={()=>setMobileOpen(false)} aria-label="Close menu"/>}
     <main className="main-area">
-      <header className="topbar"><button className="mobile-menu" onClick={()=>setMobileOpen(true)}><Menu/></button><div className="crumb">Workspace <span>/</span> {page}</div><div className="top-actions"><Bell size={19}/><button className="avatar profile-avatar-button" onClick={()=>setShowProfile(true)} title="My profile" aria-label="Open my profile">{userEmail.slice(0,1).toUpperCase()}</button></div></header>
+      <header className="topbar"><button className="mobile-menu" onClick={()=>setMobileOpen(true)}><Menu/></button><div className="crumb">Workspace <span>/</span> {page}</div><div className="top-actions"><button type="button" className="top-notification-button" onClick={()=>{setPage("Dashboard");setShowNotificationPanel(v=>!v);}} aria-label="Open workspace notifications" aria-expanded={showNotificationPanel} title="Workspace notifications"><Bell size={19}/></button><button className="avatar profile-avatar-button" onClick={()=>setShowProfile(true)} title="My profile" aria-label="Open my profile">{userEmail.slice(0,1).toUpperCase()}</button></div></header>
       <div className="content">
         <div className="page-head"><div><div className="eyebrow">COMPANY WORKSPACE</div><h1>{page}</h1><p>{companyName}</p></div>{page==="Trips"&&<button className="primary" onClick={()=>{setEditingTrip(null);setTripDate(today());setCustomerId("");setTripName("");setRoute("");setOpeningKms("0");setClosingKms("0");setStartTime("");setEndTime("");setFixedAmount("0");setRatePerKm("0");setCharges("0");setDeductions("0");setError("");setShowTrip(true)}}><Plus size={17}/> Add trip</button>}</div>
         {error&&<div className="alert error"><AlertCircle size={17}/><span>{error}</span></div>}
@@ -226,7 +227,7 @@ function App() {
             <Stat label="Awaiting approval" value={String(trips.filter(t=>t.status==="submitted").length)} icon={<Bell/>} note="Review driver submissions" onClick={()=>setPage("Trips")}/>
             <Stat label="Pending invoices" value={String(trips.filter(t=>t.status==="approved").length)} icon={<FileText/>} note="Approved trips to invoice" onClick={()=>setPage("Invoices")}/>
           </div>
-          <DashboardNotifications company={company} trips={trips} onNavigate={setPage}/>
+          <DashboardNotifications company={company} trips={trips} onNavigate={setPage} externallyOpen={showNotificationPanel} onOpenChange={setShowNotificationPanel}/>
           <section className="panel"><div className="panel-head"><div><h3>Recent trips</h3><p>Latest saved trip entries for your workspace</p></div><button className="secondary" onClick={()=>setPage("Trips")}>View trips</button></div><TripTable trips={trips.slice(0,8)}/></section>
         </> : page==="Trips" ? <section className="panel"><div className="panel-head"><div><h3>Trip register</h3><p>Saved to Supabase · Kilometre-based trip billing</p></div><button className="secondary" onClick={()=>void loadWorkspace()}><RefreshCw size={15}/> Refresh</button></div><div className="search"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search route or customer"/></div><TripTable trips={filteredTrips} onEdit={editTrip} onDelete={deleteTrip} onApprove={approveTrip}/></section>
         : page==="Settings" ? <div className="module-stack"><section className="panel settings-panel"><h3>Workspace settings</h3><p><b>Company:</b> {companyName}</p><p><b>Signed in as:</b> {userEmail}</p><p><b>Supabase:</b> {configReady?"Connected":"Configuration incomplete"}</p><p className="muted">Company data is loaded using your authenticated company membership. Database access remains governed by your Supabase row-level security policies.</p><button className="secondary" onClick={signOut}><LogOut size={16}/> Sign out</button></section><EMINotificationSettings company={company}/><EmailNotificationSettings company={company}/></div>
