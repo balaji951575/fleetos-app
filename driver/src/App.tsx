@@ -11,7 +11,8 @@ export default function App(){
  const [session,setSession]=useState<Session|null>(null),[driver,setDriver]=useState<Driver|null>(null),[vehicles,setVehicles]=useState<Vehicle[]>([]),[trips,setTrips]=useState<Trip[]>([]),[docs,setDocs]=useState<Doc[]>([]);
  const [tab,setTab]=useState("Trips"),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(""),[email,setEmail]=useState(""),[password,setPassword]=useState("");
  const [mfaFactorId,setMfaFactorId]=useState(""),[mfaChallengeId,setMfaChallengeId]=useState(""),[mfaCode,setMfaCode]=useState(""),[mfaPending,setMfaPending]=useState(false);
- const mfaGateRef=useRef(false);\n const driverSetupRequested=typeof window!=="undefined"&&(new URLSearchParams(window.location.search).get("driver_setup")==="1"||new URLSearchParams(window.location.search).get("type")==="invite");
+ const mfaGateRef=useRef(false);
+ const driverSetupRequested=typeof window!=="undefined"&&(new URLSearchParams(window.location.search).get("driver_setup")==="1"||new URLSearchParams(window.location.search).get("type")==="invite");
  const [vehicleId,setVehicleId]=useState(""),[route,setRoute]=useState(""),[openKm,setOpenKm]=useState(""),[closeKm,setCloseKm]=useState(""),[fuelAmount,setFuelAmount]=useState(""),[fuelLitres,setFuelLitres]=useState(""),[fuelNotes,setFuelNotes]=useState("");
 
  const [resetMode,setResetMode]=useState(false),[newPassword,setNewPassword]=useState(""),[notice,setNotice]=useState("");
