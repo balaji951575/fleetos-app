@@ -261,7 +261,7 @@ function DashboardNotifications({company,trips,onNavigate,externallyOpen=false,o
  useEffect(()=>{if(!supabase||!company)return;let live=true;(async()=>{const [d,v]=await Promise.all([supabase.from("driver_documents").select("id,document_type,verification_status,uploaded_at,drivers(full_name)").eq("company_id",company.id).eq("verification_status","pending").order("uploaded_at",{ascending:false}).limit(20),supabase.from("vehicles").select("id,vehicle_number,insurance_expiry,fitness_expiry,permit_expiry,puc_expiry,road_tax_expiry,national_permit_expiry").eq("company_id",company.id)]);if(!live)return;if(d.error)setError(d.error.message);else setDocs(d.data||[]);if(v.error)setError(v.error.message);else setVehicles(v.data||[]);})();return()=>{live=false;};},[company?.id]);
  const base=new Date();base.setHours(0,0,0,0);const expiry:any[]=[];for(const v of vehicles){for(const pair of [["insurance_expiry","Insurance"],["fitness_expiry","Fitness"],["permit_expiry","Permit"],["puc_expiry","PUC"],["road_tax_expiry","Road tax"],["national_permit_expiry","National permit"]]){const val=v[pair[0]];if(!val)continue;const days=Math.ceil((new Date(val+"T00:00:00").getTime()-base.getTime())/86400000);if(days<=30)expiry.push({vehicle:v.vehicle_number,label:pair[1],days});}}
  const submitted=trips.filter(t=>t.status==="submitted"),active=trips.filter(t=>t.status==="in_progress"),count=docs.length+expiry.length+submitted.length;
- const toggle=()=>setOpen(value=>!value);
+ const toggle=()=>setOpen(!open);
  return <section className="panel notification-centre" aria-label="Workspace notifications">
   <div className="panel-head notification-centre-head">
    <div><h3>Notifications & action centre</h3><p>{count} items need attention in this workspace</p></div>
