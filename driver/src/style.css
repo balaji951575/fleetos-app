@@ -77,3 +77,12 @@ button{min-height:42px;touch-action:manipulation}
  .login{padding:17px}
  nav button{padding:10px 12px;font-size:12px}
 }
+
+
+/* Driver navigation: show every destination without horizontal clipping on phones. */
+@media(max-width:700px){
+ nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow:visible;white-space:normal;position:sticky;top:0;}
+ nav button{width:100%;min-width:0;flex:initial;white-space:normal;min-height:46px;padding:11px 8px;font-size:13px;line-height:1.25;}
+ nav button:last-child:nth-child(odd){grid-column:1/-1;}
+}
+@media(min-width:701px){nav{display:flex;overflow:visible;flex-wrap:wrap}nav button{flex:1 1 130px}}
