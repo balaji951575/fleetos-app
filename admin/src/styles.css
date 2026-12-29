@@ -103,3 +103,34 @@
 .profile-menu>button.profile-menu-signout{color:#ffb5a9}.profile-menu>button.profile-menu-signout svg{color:#ff9d8e}
 .sidebar{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#294334 transparent}
 .sidebar-bottom{margin-top:auto;padding-top:12px;flex-shrink:0}
+
+
+/* Superadmin responsive layout refinements */
+@media(max-width:900px){
+ .admin-layout,.app-layout,.layout{min-width:0}
+ .admin-main,.main-content,.content{min-width:0;width:100%}
+ .admin-content,.content{padding:18px}
+ .admin-sidebar,.sidebar{max-width:82vw}
+ .admin-grid,.dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .admin-table-wrap,.table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+ table{min-width:620px}
+}
+@media(max-width:600px){
+ html,body,#root{width:100%;min-width:0;overflow-x:hidden}
+ .admin-content,.content{padding:12px!important}
+ .admin-header,.topbar,.topbar-inner{padding:10px 12px;gap:8px;flex-wrap:wrap}
+ .admin-page-head,.page-head{align-items:flex-start;gap:10px;flex-wrap:wrap}
+ h1{font-size:clamp(21px,6vw,28px)}
+ .admin-grid,.dashboard-grid,.stats-grid,.stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px}
+ .admin-card,.panel,.account-card{min-width:0;padding:14px;border-radius:12px}
+ .admin-form-grid,.account-form-grid,.ops-form-grid{grid-template-columns:1fr!important}
+ .admin-submit-row{align-items:stretch;flex-direction:column}
+ .admin-create-btn,.account-action{width:100%;min-width:0}
+ .permission-groups{grid-template-columns:1fr}
+ .permission-group>div{grid-template-columns:1fr}
+ .profile-menu{right:0;max-width:calc(100vw - 24px)}
+ .modal,.dialog{width:calc(100vw - 24px)!important;max-width:calc(100vw - 24px)!important;max-height:88dvh;overflow:auto}
+ button,.btn{min-height:42px}
+ input,select,textarea{font-size:16px!important;max-width:100%;min-width:0}
+}
+@media(max-width:380px){.admin-grid,.dashboard-grid,.stats-grid,.stat-grid{grid-template-columns:1fr!important}.admin-content,.content{padding:9px!important}}
