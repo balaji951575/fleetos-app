@@ -20,8 +20,13 @@ export default function ProfileManager({ session, onClose, onSessionUpdated }: P
   const [error, setError] = useState("");
   const [avatarUrl, setAvatarUrl] = useState(String(user.user_metadata?.avatar_url || ""));
   const [avatarBusy, setAvatarBusy] = useState(false);
+  const [mfaEnabled,setMfaEnabled]=useState(false); const [mfaEnrollId,setMfaEnrollId]=useState(""); const [mfaQr,setMfaQr]=useState(""); const [mfaSecret,setMfaSecret]=useState(""); const [mfaCode,setMfaCode]=useState("");
 
   const initials = (fullName || email || "U").trim().slice(0, 1).toUpperCase();
+  useState(()=>{void supabase?.auth.mfa.listFactors().then(({data})=>setMfaEnabled(!!data?.totp?.some(f=>f.status==="verified")));return null;});
+  const beginMfa=async()=>{if(!supabase)return;setBusy(true);setError("");const {data,error}=await supabase.auth.mfa.enroll({factorType:"totp",friendlyName:"FleetOS Owner Authenticator"});setBusy(false);if(error){setError(error.message);return;}setMfaEnrollId(data.id);setMfaQr(data.totp.qr_code);setMfaSecret(data.totp.secret);setMfaCode("");};
+  const confirmMfa=async(event:FormEvent)=>{event.preventDefault();if(!supabase||!mfaEnrollId)return;setBusy(true);setError("");const {data:challenge,error:ce}=await supabase.auth.mfa.challenge({factorId:mfaEnrollId});if(ce){setBusy(false);setError(ce.message);return;}const {error}=await supabase.auth.mfa.verify({factorId:mfaEnrollId,challengeId:challenge.id,code:mfaCode.trim()});setBusy(false);if(error){setError(error.message);return;}setMfaEnabled(true);setMfaEnrollId("");setMfaQr("");setMfaSecret("");setMfaCode("");setMessage("Two-step verification is enabled for your owner account.");};
+  const disableMfa=async()=>{if(!supabase)return;setBusy(true);const {data}=await supabase.auth.mfa.listFactors();const factor=data?.totp?.find(f=>f.status==="verified");if(!factor){setMfaEnabled(false);setBusy(false);return;}const {error}=await supabase.auth.mfa.unenroll({factorId:factor.id});setBusy(false);if(error){setError(error.message);return;}setMfaEnabled(false);setMessage("Two-step verification disabled.");};
   const syncSession = async () => { const { data } = await supabase!.auth.getSession(); if (data.session) onSessionUpdated(data.session); };
   const beginOtp = async () => {
     if (!supabase) return;
@@ -119,6 +124,7 @@ export default function ProfileManager({ session, onClose, onSessionUpdated }: P
         <label>Confirm new password<input type="password" minLength={8} autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} required/></label>
         <button className="primary" disabled={!otpSent || !otp.trim() || busy}>Update password with OTP</button>
       </form>
+      <div className="profile-section"><h3><ShieldCheck size={16}/> Two-step verification (2FA)</h3><p className="profile-help">Protect your Owner Portal sign-in with a six-digit code from an authenticator app such as Google Authenticator or Microsoft Authenticator.</p>{mfaEnabled?<><div className="alert success">Authenticator verification is enabled.</div><button type="button" className="secondary" onClick={disableMfa} disabled={busy}>Disable 2-step verification</button></>:!mfaEnrollId?<button type="button" className="primary" onClick={beginMfa} disabled={busy}>Set up authenticator 2FA</button>:<form onSubmit={confirmMfa}><p className="profile-help">Scan this QR code in your authenticator app, then enter its six-digit code.</p>{mfaQr&&<img src={mfaQr.startsWith("data:")?mfaQr:"data:image/svg+xml;utf8,"+encodeURIComponent(mfaQr)} alt="Authenticator QR code" style={{width:190,height:190,background:"#fff",padding:10,borderRadius:10}}/>}<label>Manual setup key<input readOnly value={mfaSecret}/></label><label>6-digit code<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={mfaCode} onChange={e=>setMfaCode(e.target.value.replace(/\\D/g,"").slice(0,6))} required/></label><button className="primary" disabled={busy||mfaCode.length!==6}>Verify and enable 2FA</button></form>}</div>
       <form className="profile-section" onSubmit={saveEmail}>
         <h3><Mail size={16}/> Update email address</h3>
         <label>New email address<input type="email" value={newEmail} onChange={e => setNewEmail(e.target.value)} required/></label>
