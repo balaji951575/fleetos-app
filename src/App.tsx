@@ -35,7 +35,7 @@ const today = () => new Date().toLocaleDateString("en-CA");
 function Login({onSignedIn}:{onSignedIn:(s:Session)=>void}) {
   const [email,setEmail]=useState(""); const [password,setPassword]=useState("");
   const [mode,setMode]=useState<"signin"|"signup">("signin");
-  const [busy,setBusy]=useState(false); const [error,setError]=useState(""); const [notice,setNotice]=useState("");
+  const [busy,setBusy]=useState(false); const [error,setError]=useState(""); const [notice,setNotice]=useState(""); const [mfaFactor,setMfaFactor]=useState(""); const [mfaChallenge,setMfaChallenge]=useState(""); const [mfaCode,setMfaCode]=useState("");
   async function submit(e:FormEvent) {
     e.preventDefault(); setError(""); setNotice("");
     if(!supabase){setError(configProblem || "Supabase configuration is missing.");return;}
@@ -45,7 +45,7 @@ function Login({onSignedIn}:{onSignedIn:(s:Session)=>void}) {
         ? await supabase.auth.signInWithPassword({email:email.trim(),password})
         : await supabase.auth.signUp({email:email.trim(),password,options:{emailRedirectTo:"https://balusolutions.in/signup/?verified=1"}});
       if(result.error) throw result.error;
-      if(result.data.session) onSignedIn(result.data.session);
+      if(result.data.session){const {data:aal,error:aalError}=await supabase.auth.mfa.getAuthenticatorAssuranceLevel();if(aalError)throw aalError;if(aal.nextLevel==="aal2"&&aal.currentLevel!=="aal2"){const {data:factors,error:factorError}=await supabase.auth.mfa.listFactors();if(factorError)throw factorError;const factor=factors.totp.find(x=>x.status==="verified");if(!factor)throw new Error("Two-step verification is required but no verified authenticator is configured. Contact support.");const {data:challenge,error:challengeError}=await supabase.auth.mfa.challenge({factorId:factor.id});if(challengeError)throw challengeError;setMfaFactor(factor.id);setMfaChallenge(challenge.id);setNotice("Enter the six-digit code from your authenticator app.");}else onSignedIn(result.data.session);}
       else setNotice("Account request submitted. Check your email for the verification link, then sign in.");
     } catch(err:any) { setError(err?.message || "Unable to sign in. Check your connection and Supabase settings."); }
     finally { setBusy(false); }
@@ -61,6 +61,7 @@ function Login({onSignedIn}:{onSignedIn:(s:Session)=>void}) {
       <label>Password</label><input type="password" required minLength={6} autoComplete={mode==="signin"?"current-password":"new-password"} value={password} onChange={e=>setPassword(e.target.value)} placeholder="Enter your password"/>
       <button className="primary full" disabled={busy||!configReady}>{busy?"Please wait…":mode==="signin"?"Sign in":"Create account"}</button>
     </form>
+    {mfaChallenge&&<form onSubmit={async e=>{e.preventDefault();setBusy(true);setError("");const {error}=await supabase.auth.mfa.verify({factorId:mfaFactor,challengeId:mfaChallenge,code:mfaCode.trim()});setBusy(false);if(error){setError(error.message);return;}const {data}=await supabase.auth.getSession();setMfaChallenge("");setMfaCode("");if(data.session)onSignedIn(data.session);}}><label>Authenticator code</label><input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={mfaCode} onChange={e=>setMfaCode(e.target.value.replace(/\\D/g,"").slice(0,6))} placeholder="6-digit code" required/><button className="primary full" disabled={busy||mfaCode.length!==6}>{busy?"Verifying…":"Verify and sign in"}</button></form>}
     {error && <div className="alert error"><AlertCircle size={17}/>{error}</div>}
     {notice && <div className="alert success">{notice}</div>}
     <button className="link-button" onClick={()=>{setMode(mode==="signin"?"signup":"signin");setError("");setNotice("");}}>
